@@ -1,4 +1,5 @@
 import type { UIMessage } from "ai";
+import { type Refusal, readToolOutput } from "./tool-output";
 
 /**
  * Confirmation ids the customer has had a chance to see.
@@ -13,21 +14,17 @@ export function confirmableIds(messages: UIMessage[]): Set<string> {
   for (const message of messages.slice(0, Math.max(lastUser, 0))) {
     if (message.role !== "assistant") continue;
     for (const part of message.parts) {
-      if ("output" in part) collectIds(part.output, ids);
+      if (!("output" in part)) continue;
+      const { data, refusal } = readToolOutput(part.output);
+      // A high-value order is refused once, with a second id in the details.
+      const id = (data as { confirmation_id?: unknown } | undefined)?.confirmation_id ?? refusal?.details?.confirmation_id;
+      if (typeof id === "string") ids.add(id);
     }
   }
   return ids;
 }
 
-function collectIds(value: unknown, ids: Set<string>): void {
-  if (!value || typeof value !== "object") return;
-  for (const [key, child] of Object.entries(value)) {
-    if (key === "confirmation_id" && typeof child === "string") ids.add(child);
-    else collectIds(child, ids);
-  }
-}
-
-export const CONFIRMATION_NEEDED = {
+export const CONFIRMATION_NEEDED: Refusal = {
   code: "USER_CONFIRMATION_NEEDED",
   message:
     "The customer has not confirmed this preview yet. Show them the summary and ask for a yes. Place the order only after they reply.",

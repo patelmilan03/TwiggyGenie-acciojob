@@ -1,0 +1,78 @@
+import { label } from "@/components/format";
+import { ALLERGENS, CITIES, type Diet, DIETS } from "@/lib/domain";
+
+const DIET_TEXT: Record<Diet, string> = {
+  veg: "Vegetarian",
+  jain: "Jain",
+  eggetarian: "Eggetarian",
+  nonveg: "Everything",
+};
+
+export type Profile = { city: string; address: string | null; diet: string; allergens: string[]; budget: number | null };
+
+export function ProfileFields({ value }: { value?: Profile }) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <label className="block">
+          <span className="mb-1 block font-medium">City</span>
+          <select name="city" className="field" defaultValue={value?.city ?? "Bengaluru"}>
+            {CITIES.map((city) => (
+              <option key={city}>{city}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block font-medium">Delivery address</span>
+          <input name="address" className="field" defaultValue={value?.address ?? ""} maxLength={200} autoComplete="street-address" required />
+        </label>
+      </div>
+      <fieldset>
+        <legend className="mb-1 font-medium">What do you eat?</legend>
+        <div className="flex flex-wrap gap-2">
+          {DIETS.map((diet) => (
+            <Choice key={diet} type="radio" name="diet" value={diet} defaultChecked={(value?.diet ?? "veg") === diet}>
+              {DIET_TEXT[diet]}
+            </Choice>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-1 font-medium">Any allergies?</legend>
+        <p className="mb-2 text-sm text-muted">Dishes that contain these can never be ordered from your account.</p>
+        <div className="flex flex-wrap gap-2">
+          {ALLERGENS.map((allergen) => (
+            <Choice key={allergen} type="checkbox" name="allergens" value={allergen} defaultChecked={value?.allergens.includes(allergen)}>
+              <span className="capitalize">{label(allergen)}</span>
+            </Choice>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block max-w-60">
+        <span className="mb-1 block font-medium">Usual budget per order (₹)</span>
+        <input name="budget" type="number" inputMode="numeric" min={1} max={100000} className="field" defaultValue={value?.budget ?? 500} />
+        <span className="mt-1 block text-sm text-muted">Leave it empty for no limit.</span>
+      </label>
+    </>
+  );
+}
+
+function Choice({ children, ...input }: React.ComponentProps<"input">) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3 has-checked:border-leaf has-checked:bg-leaf-soft">
+      <input className="size-4 accent-leaf" {...input} />
+      {children}
+    </label>
+  );
+}
+
+export function readProfile(form: FormData) {
+  const budget = String(form.get("budget") ?? "").trim();
+  return {
+    city: String(form.get("city")),
+    address: String(form.get("address") ?? "").trim(),
+    diet: String(form.get("diet")),
+    allergens: form.getAll("allergens").map(String),
+    budget: budget ? Number(budget) : null,
+  };
+}

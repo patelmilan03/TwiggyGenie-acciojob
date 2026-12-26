@@ -6,9 +6,14 @@ import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
 import { buildInstructions, type CustomerContext } from "./prompt";
 import { freeCandidates, ownKeyCandidate } from "./providers";
+import { refusalOutput } from "./tool-output";
 
 const MAX_STEPS = 10;
 const cooldowns = new Map<string, number>();
+
+/** One model call within a reply. */
+export type ModelCall = { model: string; inputTokens: number; outputTokens: number };
+export type GenieMessage = UIMessage<{ latencyMs: number; calls: ModelCall[] }>;
 
 type RunOptions = {
   messages: UIMessage[];
@@ -16,6 +21,7 @@ type RunOptions = {
   mcpUrl: string;
   /** The customer's own MCP token. Genie has no wider access than an outside assistant. */
   mcpToken: string;
+  mcpFetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
   ownKey?: OwnKey;
   candidates?: Candidate[];
   abortSignal?: AbortSignal;
@@ -33,12 +39,13 @@ export async function runGenie(options: RunOptions) {
       url: options.mcpUrl,
       headers: { Authorization: `Bearer ${options.mcpToken}` },
       redirect: "error",
+      fetch: options.mcpFetch,
     },
   });
 
   try {
     const tools = requireSeenPreview(await mcp.tools(), confirmableIds(messages));
-    return streamText({
+    const result = streamText({
       model: createFallbackModel(candidates, { ownKey: Boolean(ownKey), onServed, cooldowns: ownKey ? undefined : cooldowns }),
       instructions: buildInstructions(options.customer),
       // Older tool results are dropped to stay inside small free token limits.
@@ -60,6 +67,7 @@ export async function runGenie(options: RunOptions) {
       onEnd: () => mcp.close(),
       onAbort: () => mcp.close(),
     });
+    return { stream: result.stream, tools };
   } catch (error) {
     await mcp.close();
     throw error;
@@ -76,11 +84,7 @@ function requireSeenPreview(tools: ToolSet, allowed: Set<string>): ToolSet {
       ...place,
       execute: async (input: { confirmation_id?: string }, context: Parameters<typeof execute>[1]) => {
         if (input.confirmation_id && allowed.has(input.confirmation_id)) return execute(input, context);
-        return {
-          isError: true,
-          content: [{ type: "text", text: `${CONFIRMATION_NEEDED.code}: ${CONFIRMATION_NEEDED.message}` }],
-          structuredContent: { error: CONFIRMATION_NEEDED },
-        };
+        return refusalOutput(CONFIRMATION_NEEDED);
       },
     },
   } as ToolSet;

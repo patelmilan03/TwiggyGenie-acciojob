@@ -6,6 +6,7 @@ import { GenieError, parseError, serializeError } from "./errors";
 import { createFallbackModel } from "./fallback-model";
 import { ownKeySchema } from "./own-key";
 import { freeCandidates } from "./providers";
+import { refusalOutput } from "./tool-output";
 
 const SECRET = "sk-secret-123456";
 const call = { prompt: [] };
@@ -148,7 +149,7 @@ describe("confirmation gate", () => {
   });
 
   it("finds the second id of a high-value order", () => {
-    const refused = tool({ isError: true, structuredContent: { error: { details: { confirmation_id: "c2" } } } });
+    const refused = tool(refusalOutput({ code: "SECOND_CONFIRMATION_REQUIRED", message: "Ask again", details: { confirmation_id: "c2" } }));
     expect(confirmableIds([user("yes"), refused, user("yes, go on")]).has("c2")).toBe(true);
   });
 });

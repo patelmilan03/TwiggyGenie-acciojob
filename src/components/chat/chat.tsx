@@ -1,0 +1,188 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/components/api";
+import { CartTicket } from "@/components/cart-ticket";
+import { rupees } from "@/components/format";
+import { parseError } from "@/lib/agent/errors";
+import type { OwnKey } from "@/lib/agent/own-key";
+import type { GenieMessage } from "@/lib/agent/run";
+import type { Cart } from "@/lib/contracts";
+import { Message } from "./message";
+import { OwnKeyPanel } from "./own-key-panel";
+import { readTab, writeTab } from "./storage";
+import { toolRuns } from "./tool-result";
+
+const OWN_KEY = "genie-own-key";
+const STARTERS = [
+  "Something spicy under ₹300 in 30 minutes",
+  "A light lunch, not too spicy",
+  "Biryani for two",
+  "Surprise me with a dessert",
+];
+
+export default function Chat({ userId, name }: { userId: string; name: string }) {
+  const chatKey = `genie-chat-${userId}`;
+  const [ownKey, setOwnKey] = useState<OwnKey | null>(() => readTab<OwnKey>(OWN_KEY));
+  const [cart, setCart] = useState<Cart | null>(null);
+  const [input, setInput] = useState("");
+  const [initialMessages] = useState(() => readTab<GenieMessage[]>(chatKey) ?? []);
+  const [transport] = useState(() => new DefaultChatTransport<GenieMessage>({ api: "/api/chat" }));
+  const end = useRef<HTMLDivElement>(null);
+  const cartSheet = useRef<HTMLDialogElement>(null);
+
+  const { messages, sendMessage, regenerate, setMessages, status, error, stop, clearError } = useChat<GenieMessage>({
+    id: chatKey,
+    messages: initialMessages,
+    transport,
+    onFinish: ({ messages: all }) => writeTab(chatKey, all),
+  });
+
+  const working = status === "submitted" || status === "streaming";
+  const problem = parseError(error);
+  const needsKey = problem !== undefined && problem.code !== "INTERNAL";
+
+  const refreshCart = useCallback(() => {
+    api<Cart>("/api/cart").then(setCart, () => {});
+  }, []);
+
+  // The server owns the cart, so reload it whenever another tool call finishes.
+  const finishedCalls = messages.reduce((n, m) => n + toolRuns(m).filter((run) => run.state !== "running").length, 0);
+  useEffect(refreshCart, [refreshCart, finishedCalls]);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages, status]);
+
+  const requestOptions = { body: ownKey ? { ownKey } : {} };
+
+  function send(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || working) return;
+    clearError();
+    void sendMessage({ text: trimmed }, requestOptions);
+    setInput("");
+    cartSheet.current?.close();
+  }
+
+  function saveKey(value: OwnKey | null) {
+    writeTab(OWN_KEY, value);
+    setOwnKey(value);
+  }
+
+  function startOver() {
+    setMessages([]);
+    writeTab(chatKey, null);
+    clearError();
+  }
+
+  const items = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  const ticket = (
+    <CartTicket cart={cart} busy={working} onChange={setCart} onCheckout={() => send("Show me the order preview for my cart.")} />
+  );
+  const keyPanel = <OwnKeyPanel value={ownKey} onChange={saveKey} highlight={needsKey} />;
+
+  return (
+    <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <section aria-label="Chat with Genie" className="flex min-w-0 flex-col">
+        <div className="flex-1 py-6" role="log" aria-live="polite" aria-busy={working}>
+          {messages.length === 0 && (
+            <div className="max-w-xl py-6 sm:py-12">
+              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">What are we eating, {name}?</h1>
+              <p className="mt-3 text-lg text-muted">
+                Say it however you like. I check every dish against your diet and allergens, and I never order without your yes.
+              </p>
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {STARTERS.map((starter) => (
+                  <li key={starter}>
+                    <button type="button" className="btn-quiet text-left" onClick={() => send(starter)}>
+                      {starter}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {messages.map((message, i) => (
+            <Message key={message.id} message={message} last={i === messages.length - 1} working={working} onAnswer={send} />
+          ))}
+          {status === "submitted" && <p className="text-muted">Genie is thinking…</p>}
+          {problem && (
+            <div role="alert" className="my-4 max-w-md space-y-3 rounded-xl bg-chilli-soft p-4">
+              <p>{problem.message}</p>
+              <button type="button" className="btn-quiet" onClick={() => void regenerate(requestOptions)}>
+                Try again
+              </button>
+            </div>
+          )}
+          {needsKey && <div className="max-w-md lg:hidden">{keyPanel}</div>}
+          <div ref={end} />
+        </div>
+
+        <div className="sticky bottom-0 -mx-4 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {items > 0 && (
+            <button type="button" className="btn-quiet mb-2 w-full justify-between lg:hidden" onClick={() => cartSheet.current?.showModal()}>
+              <span>
+                {items} {items === 1 ? "item" : "items"} in your cart
+              </span>
+              <span className="tabular-nums">{rupees(cart?.total ?? 0)}</span>
+            </button>
+          )}
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send(input);
+            }}
+          >
+            <label className="sr-only" htmlFor="genie-input">
+              Message Genie
+            </label>
+            <input
+              id="genie-input"
+              className="field min-h-12"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Paneer biryani for two, not too spicy"
+              autoComplete="off"
+              maxLength={1000}
+              enterKeyHint="send"
+            />
+            {working ? (
+              <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
+                Stop
+              </button>
+            ) : (
+              <button type="submit" className="btn-primary min-h-12" disabled={!input.trim()}>
+                Send
+              </button>
+            )}
+          </form>
+          {messages.length > 0 && !working && (
+            <button type="button" className="mt-1 min-h-8 text-sm text-muted underline underline-offset-4" onClick={startOver}>
+              Start a new chat
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="hidden lg:block">
+        <div className="sticky top-20 space-y-4 py-6">
+          {ticket}
+          {keyPanel}
+        </div>
+      </div>
+
+      <dialog ref={cartSheet} aria-label="Your cart" className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-lg overflow-auto bg-transparent backdrop:bg-ink/50 lg:hidden">
+        <div className="space-y-3 p-3">
+          {ticket}
+          <button type="button" className="btn-quiet w-full" onClick={() => cartSheet.current?.close()}>
+            Close
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}

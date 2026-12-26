@@ -1,0 +1,47 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CartTicket } from "@/components/cart-ticket";
+import { DishRow } from "@/components/dish-row";
+import type { Cart, Menu } from "@/lib/contracts";
+
+export function MenuView({ menu, initialCart, sameCity }: { menu: Menu; initialCart: Cart; sameCity: boolean }) {
+  const router = useRouter();
+  const [cart, setCart] = useState(initialCart);
+  const [onlySuitable, setOnlySuitable] = useState(true);
+  const { restaurant } = menu;
+  const dishes = onlySuitable ? menu.dishes.filter((dish) => dish.suitable) : menu.dishes;
+  const hidden = menu.dishes.length - menu.dishes.filter((dish) => dish.suitable).length;
+  const closedReason = !restaurant.is_open ? "Closed right now" : !sameCity ? `Delivers in ${restaurant.city} only` : null;
+
+  return (
+    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div>
+        <h1 className="text-4xl font-extrabold tracking-tight">{restaurant.name}</h1>
+        <p className="mt-1 text-muted">
+          {restaurant.cuisine} in {restaurant.city}, rated {restaurant.rating}, open {restaurant.open_hours}
+        </p>
+        {closedReason && <p className="mt-4 rounded-lg bg-chilli-soft px-4 py-3 font-medium text-chilli">{closedReason}, so it can&apos;t take orders.</p>}
+        <label className="mt-5 flex min-h-11 w-fit items-center gap-2 font-medium">
+          <input type="checkbox" className="size-4 accent-leaf" checked={onlySuitable} onChange={(e) => setOnlySuitable(e.target.checked)} />
+          Only dishes that fit my profile
+        </label>
+        {onlySuitable && hidden > 0 && (
+          <p className="text-sm text-muted">
+            {hidden} {hidden === 1 ? "dish is" : "dishes are"} hidden because of your diet or allergies.
+          </p>
+        )}
+        {dishes.length === 0 && <p className="mt-6">Nothing on this menu fits your profile. Ask Genie for a safe alternative.</p>}
+        <ul className="mt-2 divide-y divide-line">
+          {dishes.map((dish) => (
+            <DishRow key={dish.dish_id} dish={dish} blockedReason={dish.reason ?? closedReason} onCart={setCart} />
+          ))}
+        </ul>
+      </div>
+      <div className="lg:sticky lg:top-20 lg:self-start">
+        <CartTicket cart={cart} onChange={setCart} onCheckout={() => router.push("/checkout")} />
+      </div>
+    </div>
+  );
+}
