@@ -207,6 +207,12 @@ describe("ordering", () => {
     await expect(add(moved, await dishWith("R007"), 1, { replace_cart: true })).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
     expect((await viewCart(user)).items).toHaveLength(1);
     await expect(previewOrder(moved)).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
+
+    // An unsafe dish is refused for that reason first, wherever it is.
+    const unsafe = await dishWith("R007");
+    const [{ allergens }] = await db.select().from(schema.dishes).where(eq(schema.dishes.id, unsafe));
+    const allergic = { ...moved, allergens };
+    await expect(add(allergic, unsafe, 1, { replace_cart: true })).rejects.toEqual(code("ALLERGEN_CONFLICT"));
   });
 });
 

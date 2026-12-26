@@ -85,3 +85,15 @@ it("allows six recordings a minute", async () => {
   for (let i = 0; i < 6; i++) expect((await send()).status).toBe(200);
   expect((await send()).status).toBe(429);
 });
+
+it("allows thirty recordings an hour from one address, whoever is signed in", async () => {
+  groq(...Array.from({ length: 30 }, () => Response.json({ text: "Idli" })));
+  const statuses: number[] = [];
+  for (let user = 0; user < 6; user++) {
+    jar.clear();
+    await startSession((await makeUser()).id);
+    for (let i = 0; i < 6; i++) statuses.push((await send()).status);
+  }
+  expect(statuses.filter((status) => status === 200).length).toBeLessThanOrEqual(30);
+  expect(statuses.at(-1)).toBe(429);
+});

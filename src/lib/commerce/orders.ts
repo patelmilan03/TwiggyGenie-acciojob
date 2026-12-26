@@ -22,8 +22,8 @@ function assertOrderable(user: User, contents: CartContents): ReadyCart {
   if (!restaurant.isOpen) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
   }
-  if (restaurant.city !== user.city) throw outOfArea(user, restaurant);
   for (const line of lines) assertLineSafe(user, line);
+  if (restaurant.city !== user.city) throw outOfArea(user, restaurant);
   return { restaurant, lines, total: cartTotal(lines), eta };
 }
 

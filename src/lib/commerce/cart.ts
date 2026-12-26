@@ -173,11 +173,11 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
   }
 
   const otherRestaurant = before.restaurant && before.restaurant.id !== restaurant.id ? before.restaurant : null;
+  const forFriends = friendsAsk ?? line?.forFriends ?? 0;
+  assertLineSafe(user, { dish, quantity, forFriends });
   // Never empty a cart for a dish that can't be delivered. With nothing to lose, the
   // cart only warns and the preview refuses: the brief's tests add D0001 for a user in any city.
   if (otherRestaurant && restaurant.city !== user.city) throw outOfArea(user, restaurant);
-  const forFriends = friendsAsk ?? line?.forFriends ?? 0;
-  assertLineSafe(user, { dish, quantity, forFriends });
   if (!restaurant.isOpen) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
   }
