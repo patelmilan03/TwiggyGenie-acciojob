@@ -24,6 +24,7 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 | `src/lib/contracts.ts` | Input and output schemas of the eight tools |
 | `src/lib/commerce/safety.ts` | Diet and allergen checks |
 | `src/lib/commerce/search.ts` | Search, menus, and reasons when nothing matches |
+| `src/lib/commerce/query.ts` | Reads limits out of a sentence-like search |
 | `src/lib/commerce/cart.ts` | Cart changes and totals |
 | `src/lib/commerce/orders.ts` | Preview, confirmation, placing, tracking, cancelling |
 | `src/lib/commerce/lifecycle.ts` | The order-status simulator |
@@ -49,6 +50,7 @@ erDiagram
 - **`carts`** uses the user id as its key, so a user can only have one.
 - **`order_items`** copies each dish's name and price. An old order never changes when the menu does.
 - **`access_tokens`** stores only a SHA-256 hash of each token. Passwords use scrypt, which is slow on purpose.
+- **CHECK constraints** guard quantities, prices, spice levels, diets, cities and allergens, as a second line behind the code.
 - **`rate_limits`** lives in the database because serverless instances don't share memory.
 
 ## How an order is confirmed
@@ -56,7 +58,7 @@ erDiagram
 1. `preview_order` checks the cart, then saves a random id with a hash of what the user is agreeing to: restaurant, dishes, quantities, prices, address, city, diet, allergens and budget.
 2. `place_order` opens a transaction, locks the user's cart and claims the id with a single `UPDATE ... WHERE used_at IS NULL`. If two calls arrive together, only one gets the row.
 3. It runs every check again on fresh data and compares the hash. Any difference means a new preview is needed.
-4. It saves the order and empties the cart. If a check fails, the whole transaction rolls back, including the claim.
+4. It saves the order, empties the cart and voids any other open ids. A new preview also voids older ones. If a check fails, the whole transaction rolls back, including the claim.
 
 **Why this is in code.** A prompt is a request to a model, and we don't control the models that connect over MCP. The database refuses whatever the model was told.
 
@@ -92,3 +94,5 @@ erDiagram
 
 - **Refusals crashed real MCP clients.** They carried a structured error. The official client checks structured results against the tool's output schema, even for errors, so it threw instead of showing the refusal. Refusals are now plain text holding JSON. A test that uses the official client caught this.
 - **Searching "biryani" in Bengaluru returned desserts.** "Biryani Express 31" is a dessert shop, and search matched restaurant names. A single word now matches only dishes and cuisines.
+- **An old confirmation id could be reused.** Preview twice, order with one id, add the same dish again, and the other id still worked. A new preview or a placed order now voids the rest. A separate audit of the backend found this.
+- **Sentence-like searches found nothing.** Assistants send text such as "biryani for two" or "paneer without nuts under 300". `src/lib/commerce/query.ts` now reads the limits out of the text first.

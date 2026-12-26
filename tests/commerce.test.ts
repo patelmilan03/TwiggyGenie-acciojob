@@ -4,7 +4,8 @@ import { changeCart, viewCart } from "@/lib/commerce/cart";
 import { cancelOrder, getOrder, placeOrder, previewOrder } from "@/lib/commerce/orders";
 import { getMenu, searchRestaurants } from "@/lib/commerce/search";
 import { type Db, schema } from "@/lib/db";
-import { updateProfile, type User } from "@/lib/users";
+import { DEMO_LOGIN } from "@/lib/demo";
+import { logIn, updateProfile, type User } from "@/lib/users";
 import { makeUser, useTestDb } from "./setup";
 
 let db: Db;
@@ -93,6 +94,7 @@ describe("cart", () => {
     await expect(add(await makeUser({ diet: "veg" }), "D0002")).rejects.toEqual(code("DIET_CONFLICT"));
     await expect(add(await makeUser(), await dishWith("R013"))).rejects.toEqual(code("RESTAURANT_CLOSED"));
     await expect(add(await makeUser(), "D9999")).rejects.toEqual(code("NOT_FOUND"));
+    await expect(add(await makeUser(), "D9999", 0, { mode: "set" })).rejects.toEqual(code("NOT_FOUND"));
   });
 
   it("holds one restaurant at a time", async () => {
@@ -147,6 +149,17 @@ describe("ordering", () => {
     await expect(placeOrder(user.id, second.confirmation_id)).rejects.toEqual(code("CONFIRMATION_EXPIRED"));
   });
 
+  it("keeps only the newest confirmation id, and voids it once an order is placed", async () => {
+    const user = await makeUser();
+    await add(user, "D0001");
+    const older = await previewOrder(user);
+    const newer = await previewOrder(user);
+    await expect(placeOrder(user.id, older.confirmation_id)).rejects.toEqual(code("CONFIRMATION_INVALID"));
+    await placeOrder(user.id, newer.confirmation_id);
+    await add(user, "D0001");
+    for (const { confirmation_id } of [older, newer]) await expect(placeOrder(user.id, confirmation_id)).rejects.toThrow();
+  });
+
   it("makes one order from simultaneous calls", async () => {
     const user = await makeUser();
     await add(user, "D0001");
@@ -178,6 +191,16 @@ describe("ordering", () => {
     const user = await makeUser({ city: "Pune" });
     expect((await add(user, "D0001")).warnings[0]).toMatch(/can't deliver to Pune/);
     await expect(previewOrder(user)).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
+  });
+});
+
+describe("demo login", () => {
+  it("gives each visitor a separate, unchanged profile", async () => {
+    const first = await logIn(DEMO_LOGIN);
+    await updateProfile(first.id, { allergens: [], budget: 1 });
+    const second = await logIn(DEMO_LOGIN);
+    expect(second.id).not.toBe(first.id);
+    expect(second).toMatchObject({ allergens: ["peanut"], budget: 500 });
   });
 });
 

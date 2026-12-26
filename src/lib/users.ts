@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "./db";
+import { DEMO_LOGIN } from "./demo";
 import { ALLERGENS, CITIES, DIETS, parseAllergen, parseCity, parseDiet } from "./domain";
 import { CommerceError } from "./errors";
 import { hashPassword, verifyPassword } from "./passwords";
@@ -80,6 +81,15 @@ export async function logIn({ email, password }: z.output<typeof loginSchema>): 
     ? await verifyPassword(password, user.passwordHash)
     : (await hashPassword(password), false);
   if (!matches) throw new CommerceError("UNAUTHENTICATED", "Wrong email or password.");
+  return email === DEMO_LOGIN.email ? createDemoUser() : user;
+}
+
+async function createDemoUser(): Promise<User> {
+  const { name, diet, allergens, city, address, budget } = DEMO_LOGIN;
+  const [user] = await db()
+    .insert(schema.users)
+    .values({ id: newId(), name, diet, allergens: [...allergens], city, address, budget })
+    .returning();
   return user;
 }
 

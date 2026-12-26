@@ -12,7 +12,7 @@ The safety rules live in the server. An assistant that ignores its prompt, or is
 
 **Live site:** https://twiggygenie-acciojob-micasso.vercel.app
 
-**Test login:** `demo@twiggy.example` with the password `twiggy-demo-2026`. The profile is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. The account is shared, so sign up for your own if you want a private cart.
+**Test login:** `demo@twiggy.example` with the password `twiggy-demo-2026`. The profile is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. Each login gets its own fresh copy of this profile, so your cart is private and nobody can change it. Sign up if you want an account that lasts.
 
 ### Get an MCP token
 
