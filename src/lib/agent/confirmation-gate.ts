@@ -58,6 +58,18 @@ export function agreedToReplaceCart(messages: UIMessage[]): boolean {
   );
 }
 
+/** Every dish id in a tool result, the cart or past orders. */
+export const dishIdsIn = (value: unknown): string[] => JSON.stringify(value ?? null).match(/\bD\d{4}\b/g) ?? [];
+
+/** Dish ids that the customer wrote or a tool returned. Ids that only the model wrote don't count, because it may have guessed them. */
+export const dishIdsShown = (messages: UIMessage[]): string[] =>
+  messages.flatMap(({ role, parts }) => parts.flatMap((part) => dishIdsIn(role === "user" ? part : "output" in part && part.output)));
+
+export const UNKNOWN_DISH: Refusal = {
+  code: "UNKNOWN_DISH",
+  message: "That dish id did not come from a tool result, so nothing changed. Call search_restaurants or get_menu, then use an id it returns.",
+};
+
 const amountsIn = (text: string) => (text.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? []).map(Number);
 
 export const CONFIRMATION_NEEDED: Refusal = {

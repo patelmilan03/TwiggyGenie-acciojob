@@ -131,6 +131,9 @@ export async function viewCart(user: User): Promise<Cart> {
   return toCart(user, await readCart(db(), user.id));
 }
 
+export const outOfArea = (user: Pick<User, "city">, restaurant: { name: string; city: string }) =>
+  new CommerceError("OUT_OF_DELIVERY_AREA", `${restaurant.name} is in ${restaurant.city} and can't deliver to ${user.city}.`);
+
 export type CartChange = { dish_id: string; quantity: number; mode: "add" | "set"; replace_cart: boolean };
 
 export async function changeCart(user: User, change: CartChange): Promise<Cart> {
@@ -169,6 +172,7 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
     throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
   }
 
+  if (restaurant.city !== user.city) throw outOfArea(user, restaurant);
   const forFriends = friendsAsk ?? line?.forFriends ?? 0;
   assertLineSafe(user, { dish, quantity, forFriends });
   if (!restaurant.isOpen) {

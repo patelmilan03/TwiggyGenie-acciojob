@@ -108,7 +108,7 @@ describe("ordering in the chat", () => {
     );
     const history: GenieMessage[] = [];
 
-    const first = await say(history, "two mysore masala dosas");
+    const first = await say(history, "two of D0001");
     expect(steps(first)).toEqual([["add_to_cart", "done"], ["preview_order", "done"], ["place_order", "USER_CONFIRMATION_NEEDED"]]);
     expect(await listOrders(user.id)).toEqual([]);
 
@@ -126,7 +126,7 @@ describe("ordering in the chat", () => {
       place, { say: "Done!" },
     );
     const history: GenieMessage[] = [];
-    await say(history, "six dosas");
+    await say(history, "six of D0001");
     // The second id is new, so using it in the same reply is stopped too.
     expect(steps(await say(history, "yes"))).toEqual([["place_order", "SECOND_CONFIRMATION_REQUIRED"], ["place_order", "USER_CONFIRMATION_NEEDED"]]);
     expect(await listOrders(user.id)).toEqual([]);
@@ -138,9 +138,9 @@ describe("ordering in the chat", () => {
     const switchTo = { tool: "add_to_cart", args: { dish_id: "D1806", replace_cart: true } };
     useModel({ tool: "add_to_cart", args: { dish_id: "D0001" } }, { say: "Added." }, switchTo, { say: "That empties your cart. OK?" }, switchTo, { say: "Done." });
     const history: GenieMessage[] = [];
-    await say(history, "a dosa");
+    await say(history, "D0001");
 
-    expect(steps(await say(history, "jeera rice"))).toEqual([["add_to_cart", "CART_RESTAURANT_CONFLICT"]]);
+    expect(steps(await say(history, "D1806"))).toEqual([["add_to_cart", "CART_RESTAURANT_CONFLICT"]]);
     expect((await viewCart(user)).items).toMatchObject([{ dish_id: "D0001" }]);
     expect(sentTo(seen.at(-1)!)).toContain("1 x Mysore Masala Dosa (D0001)");
 
@@ -153,6 +153,12 @@ describe("ordering in the chat", () => {
     expect(steps(await say([], "add D0002"))).toEqual([["add_to_cart", "DIET_CONFLICT"]]);
     expect(sentTo(seen[1])).toContain("DIET_CONFLICT");
     expect((await viewCart(user)).items).toEqual([]);
+  });
+
+  it("adds only dishes that Genie has been shown", async () => {
+    const add = { tool: "add_to_cart", args: { dish_id: "D0001" } };
+    useModel(add, { tool: "get_menu", args: { restaurant_id: "R001" } }, add, { say: "Added." });
+    expect(steps(await say([], "a mysore masala dosa"))).toEqual([["add_to_cart", "UNKNOWN_DISH"], ["get_menu", "done"], ["add_to_cart", "done"]]);
   });
 
   it("stops a model that calls tools forever", async () => {
@@ -168,7 +174,7 @@ describe("what the model is told", () => {
       (prompt) => ({ tool: "place_order", args: { confirmation_id: lastId(prompt) } }), { say: "Done!" }, { say: "The usual?" },
     );
     const history: GenieMessage[] = [];
-    await say(history, "dosa");
+    await say(history, "D0001");
     await say(history, "yes");
     await say([], "hi again");
     const prompt = sentTo(seen.at(-1)!);
@@ -200,7 +206,7 @@ describe("when a model fails", () => {
       scripted("google/switch", [{ tool: "add_to_cart", args: { dish_id: "D0001" } }, apiError(429)]),
       scripted("groq/switch", [{ say: "One dosa in the cart." }]),
     ];
-    const reply = await say([], "one dosa");
+    const reply = await say([], "one D0001");
     expect(steps(reply)).toEqual([["add_to_cart", "done"]]);
     expect((await viewCart(user)).items).toMatchObject([{ quantity: 1 }]);
     expect(reply.metadata!.calls).toEqual([

@@ -195,9 +195,14 @@ describe("ordering", () => {
   });
 
   it("won't deliver to another city", async () => {
-    const user = await makeUser({ city: "Pune" });
-    expect((await add(user, "D0001")).warnings[0]).toMatch(/can't deliver to Pune/);
-    await expect(previewOrder(user)).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
+    const user = await makeUser();
+    await add(user, "D0001");
+    const moved = { ...user, city: "Pune" as const };
+    expect((await viewCart(moved)).warnings[0]).toMatch(/can't deliver to Pune/);
+    // Not even to replace the cart, which stays as it was.
+    await expect(add(moved, await dishWith("R007"), 1, { replace_cart: true })).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
+    expect((await viewCart(user)).items).toHaveLength(1);
+    await expect(previewOrder(moved)).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
   });
 });
 

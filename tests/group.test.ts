@@ -87,7 +87,7 @@ describe("group orders", () => {
     const host = await makeUser({ diet: "veg" });
     const { code: link } = await startGroup(host, "R001");
     expect((await groupMenu(link)).dishes.every((dish) => dish.suitable && dish.reason === null)).toBe(true);
-    const elsewhere = first(await getMenu(host, "R002"), (dish) => dish.suitable);
+    const elsewhere = first(await getMenu(host, "R007"), (dish) => dish.suitable);
     await changeCart(host, { dish_id: elsewhere, quantity: 1, mode: "add", replace_cart: false });
     await expect(setGuestItem(link, pick(RIYA, "D0001", 1))).rejects.toThrow("Not available in this group order right now.");
   });

@@ -5,7 +5,7 @@ import { type Db, db, schema } from "../db";
 import { CONFIRMATION_TTL_MINUTES, HIGH_VALUE_LIMIT } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
-import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, readCart } from "./cart";
+import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, outOfArea, readCart } from "./cart";
 import { CANCEL_WINDOW_SECONDS, orderHistory } from "./lifecycle";
 
 const { confirmations, orderItems, orders, restaurants, users } = schema;
@@ -22,12 +22,7 @@ function assertOrderable(user: User, contents: CartContents): ReadyCart {
   if (!restaurant.isOpen) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
   }
-  if (restaurant.city !== user.city) {
-    throw new CommerceError(
-      "OUT_OF_DELIVERY_AREA",
-      `${restaurant.name} is in ${restaurant.city} and can't deliver to ${user.city}.`,
-    );
-  }
+  if (restaurant.city !== user.city) throw outOfArea(user, restaurant);
   for (const line of lines) assertLineSafe(user, line);
   return { restaurant, lines, total: cartTotal(lines), eta };
 }

@@ -1,6 +1,6 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, type ToolSet, type UIMessage } from "ai";
-import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
+import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds, dishIdsIn, dishIdsShown, UNKNOWN_DISH } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
@@ -45,7 +45,7 @@ export async function runGenie(options: RunOptions) {
   });
 
   try {
-    const tools = guard(await mcp.tools(), messages, options.customer.budget);
+    const tools = guard(await mcp.tools(), options);
     const result = streamText({
       model: createFallbackModel(candidates, { ownKey: Boolean(ownKey), onServed, cooldowns: ownKey ? undefined : cooldowns }),
       instructions: buildInstructions(options.customer, options.background),
@@ -75,16 +75,31 @@ export async function runGenie(options: RunOptions) {
   }
 }
 
-/** The chat's own rules on top of the server's: no order without a seen preview, and no higher limit or emptied cart without the customer. */
-function guard(tools: ToolSet, messages: UIMessage[], budget?: number | null): ToolSet {
+/**
+ * The chat's own rules on top of the server's: no order without a seen preview,
+ * no higher limit or emptied cart without the customer, and no guessed dishes.
+ */
+function guard(tools: ToolSet, { messages, customer: { budget }, background }: RunOptions): ToolSet {
   const { place_order: place, preview_order: preview, add_to_cart: add } = tools;
   if (!place?.execute || !preview?.execute || !add?.execute) throw new Error("The MCP server is missing an order tool");
   const { execute: placeOrder } = place;
   const { execute: previewOrder } = preview;
   const { execute: addToCart } = add;
   const allowed = confirmableIds(messages);
+  // What tools return during this reply is added as it arrives.
+  const shown = new Set([...dishIdsShown(messages), ...dishIdsIn(background)]);
+  const watched = Object.entries(tools).map(([name, tool]) => {
+    const { execute } = tool;
+    if (!execute) return [name, tool];
+    const watch = async (input: unknown, context: Parameters<typeof execute>[1]) => {
+      const output: unknown = await execute(input, context);
+      dishIdsIn(output).forEach((id) => shown.add(id));
+      return output;
+    };
+    return [name, { ...tool, execute: watch }];
+  });
   return {
-    ...tools,
+    ...Object.fromEntries(watched),
     place_order: {
       ...place,
       execute: async (input: { confirmation_id?: string }, context: Parameters<typeof placeOrder>[1]) => {
@@ -95,8 +110,10 @@ function guard(tools: ToolSet, messages: UIMessage[], budget?: number | null): T
     add_to_cart: {
       ...add,
       // Without replace_cart the server keeps the cart and answers with a refusal that Genie passes on.
-      execute: async (input: { replace_cart?: boolean }, context: Parameters<typeof addToCart>[1]) =>
-        addToCart(input.replace_cart && !agreedToReplaceCart(messages) ? { ...input, replace_cart: false } : input, context),
+      execute: async (input: { dish_id?: string; replace_cart?: boolean }, context: Parameters<typeof addToCart>[1]) => {
+        if (input.dish_id && !shown.has(input.dish_id)) return refusalOutput(UNKNOWN_DISH);
+        return addToCart(input.replace_cart && !agreedToReplaceCart(messages) ? { ...input, replace_cart: false } : input, context);
+      },
     },
     preview_order: {
       ...preview,

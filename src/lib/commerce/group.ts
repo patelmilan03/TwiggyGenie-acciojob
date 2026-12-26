@@ -6,7 +6,7 @@ import { type Db, db, schema } from "../db";
 import { MAX_QUANTITY } from "../domain";
 import { CommerceError } from "../errors";
 import { profileSchema, type User } from "../users";
-import { changeCartIn, lockCart, readCart } from "./cart";
+import { changeCartIn, lockCart, outOfArea, readCart } from "./cart";
 import { getMenu } from "./search";
 import { assertSafe } from "./safety";
 
@@ -34,9 +34,7 @@ export async function startGroup(host: User, restaurantId: string): Promise<Grou
   if (!groupsEnabled()) throw new CommerceError("NOT_FOUND", "Group orders are switched off.");
   const { restaurant } = await getMenu(host, restaurantId);
   if (!restaurant.is_open) throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
-  if (restaurant.city !== host.city) {
-    throw new CommerceError("OUT_OF_DELIVERY_AREA", `${restaurant.name} is in ${restaurant.city} and can't deliver to ${host.city}.`);
-  }
+  if (restaurant.city !== host.city) throw outOfArea(host, restaurant);
   const cart = await readCart(db(), host.id);
   if (cart.restaurant && cart.restaurant.id !== restaurantId) {
     throw new CommerceError("CART_RESTAURANT_CONFLICT", `Your cart has dishes from ${cart.restaurant.name}. Empty it before starting a group order here.`);
