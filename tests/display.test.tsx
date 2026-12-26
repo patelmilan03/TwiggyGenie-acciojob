@@ -54,6 +54,7 @@ describe("steps shown in the chat", () => {
     [done("track_order", { ...order, status: "OUT_FOR_DELIVERY" }), "Out for delivery"],
     [refused("place_order", "USER_CONFIRMATION_NEEDED"), "Waiting for your yes before ordering"],
     [refused("preview_order", "OVER_BUDGET"), "The order is over your budget"],
+    [refused("add_to_cart", "CART_RESTAURANT_CONFLICT"), "Your cart is from another restaurant, so nothing changed"],
     [tool("view_cart", { isError: true, content: [{ type: "text", text: "zod says no" }] }), "The request wasn't valid, so nothing changed."],
   ])("%#: %s", (part, expected) => expect(line(part)).toBe(expected));
 
