@@ -39,6 +39,10 @@ npx @modelcontextprotocol/inspector --cli https://twiggygenie-acciojob-micasso.v
   --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
+If it says "Interactive OAuth requires a TTY", the token is wrong or has expired. The newest Inspector needs a recent Node 22 (22.23.4 or later).
+
+The two setups below follow each app's documentation. We haven't tried them ourselves.
+
 **Cursor**, in `.cursor/mcp.json`:
 
 ```json
@@ -120,14 +124,17 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 |---|---|---|
 | M1 | Accounts and profile | Done |
 | M2 | Commerce API and simulator | Done |
-| M3 | MCP server | Done, checked locally with MCP Inspector |
+| M3 | MCP server | Done, checked on the live site with MCP Inspector |
 | M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
 | M6 | Evals | Done, on one model |
-| G1 | Streaming replies and tool trace | Built, being tested |
-| G2 | Memory of past orders | Built, being tested |
+| G1 | Streaming replies and tool trace | Done, checked with real models |
+| G2 | Memory of past orders | Done. "The usual" added the last order's dish with a real model |
 | G3 | Live order tracking | Done |
-| Bonus | Voice, Hinglish, suggestions, group orders | Built, being tested |
+| Bonus | Hinglish chat | Done, checked on the live site with a real model |
+| Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
+| Bonus | Group orders | Done, checked on the preview site |
+| Bonus | Voice | Built. Not yet checked with a real recording |
 
 Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
 
@@ -153,7 +160,7 @@ Three intents (16, 17 and 20) didn't finish because Gemini returned errors.
 What these numbers don't show:
 
 - The instructions were changed after seeing these same intents, so the final run isn't an independent test.
-- Only one model was tested. The Groq fallback has answered on the preview site, but has no eval results.
+- Only one model was tested. The Groq fallback has taken over partway through real replies, without adding a dish twice, but has no eval results.
 - Each intent ran once, and replies vary between runs.
 - Every intent in this run started with an empty cart. Testing by hand later found that [Genie could replace a full one without asking](ARCHITECTURE.md#what-broke). The fix and two new cases that start with a full cart came after this run.
 - Transcripts: [first run](evals/first-run.json) and [final run](evals/results.json).
@@ -167,7 +174,7 @@ The live link has to work unattended until 31 January.
 - **Supabase** [pauses free projects](https://supabase.com/docs/guides/platform/free-project-pausing) after a week of low activity. A paused database would take the site down until someone noticed.
 - **Neon** [doesn't pause idle projects](https://neon.com/faqs/does-neon-pause-inactive-projects). It sleeps after 5 idle minutes and wakes on the next query.
 
-The cost is a slightly slower first request after a quiet spell. We also give up Supabase's built-in sign-in, so accounts are handled in [`src/lib/session.ts`](src/lib/session.ts).
+The cost is a slower first request after a quiet spell. To hide it, the site sends one small query in the background as soon as someone opens it, so the database is usually awake before they order. It sends another if they return to the tab after more than 5 minutes. We also give up Supabase's built-in sign-in, so accounts are handled in [`src/lib/session.ts`](src/lib/session.ts).
 
 A keep-alive job queries the database once a day as a health check. It doesn't run more often because Neon's free plan has 100 compute hours a month, and staying awake all day would use them up in about 17 days.
 
@@ -179,7 +186,7 @@ Milan made the product decisions and set how the work was done. Claude (Claude C
 |---|---|---|---|
 | Throughout | Way of working | Set the process: log every change as a GitHub issue on a board before starting it, try changes on the preview site while production stays untouched, work on one branch, and split building from auditing. Kept the final go and the merge | Followed the process: logged the issues, kept the branch and board up to date, audited the build separately |
 | 26 Dec | Planning | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses | Read the brief, analysed the dataset, proposed the architecture |
-| 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
+| 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job and for the database to wake when someone opens the site, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
 | 26 Dec | Genie, web pages and evals | Chose the teal and brass tiffin design over several other directions, decided that a friend's own diet limits their dishes in a group order, and asked for the out-of-tokens note | Wrote the code, tests and evals, tested the preview and fixed what it found |
 
 Problems found while checking the AI's own code are in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke).
