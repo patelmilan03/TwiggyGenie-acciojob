@@ -23,7 +23,7 @@ type Options = {
 const DEFAULT_COOLDOWN_MS = 60_000;
 const MAX_COOLDOWN_MS = 60 * 60_000;
 const NOT_FOUND = 404;
-const PATIENCE_MS = 12_000;
+const PATIENCE_MS = 10_000;
 
 class SlowModelError extends Error {}
 
