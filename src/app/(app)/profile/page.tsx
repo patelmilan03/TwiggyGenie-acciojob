@@ -17,7 +17,7 @@ export default async function ProfilePage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">{name}</h1>
-            <p className="text-muted">{email}</p>
+            <p className="text-muted">{email ?? "Demo account"}</p>
           </div>
           <LogoutButton />
         </div>

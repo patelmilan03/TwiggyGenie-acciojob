@@ -4,12 +4,15 @@ import { POST as handleMcp } from "@/app/mcp/route";
 import { GenieError, serializeError } from "@/lib/agent/errors";
 import { ownKeySchema } from "@/lib/agent/own-key";
 import { type GenieMessage, type ModelCall, runGenie } from "@/lib/agent/run";
+import { listOrders } from "@/lib/commerce/orders";
+import { momentIn } from "@/lib/moment";
 import { currentUser, sessionToken } from "@/lib/session";
 
 export const maxDuration = 60;
 
 const MAX_BODY_CHARS = 500_000;
 const MAX_MESSAGES = 30;
+const PAST_ORDERS = 3;
 
 const bodySchema = z.object({
   messages: z
@@ -35,9 +38,11 @@ export async function POST(request: Request) {
   const calls: ModelCall[] = [];
   let model = "";
   try {
+    const [moment, recentOrders] = await Promise.all([momentIn(customer.city), listOrders(customer.id, PAST_ORDERS)]);
     const result = await runGenie({
       messages: recent(parsed.data.messages as unknown as UIMessage[]),
       customer,
+      background: { weather: moment?.weather, recentOrders },
       mcpToken: token,
       mcpUrl: new URL("/mcp", request.url).href,
       // Same MCP protocol, auth and checks as an outside assistant, without a second trip over the network.

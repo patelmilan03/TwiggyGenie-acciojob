@@ -6,7 +6,7 @@ type Point = { lat: number; lng: number };
  * Average restaurant location in each city. We don't geocode addresses, so
  * every delivery in a city is measured from this point.
  */
-const CITY_CENTRES: Record<City, Point> = {
+export const CITY_CENTRES: Record<City, Point> = {
   Bengaluru: { lat: 12.9680, lng: 77.5871 },
   Mumbai: { lat: 19.0590, lng: 72.8782 },
   Delhi: { lat: 28.6225, lng: 77.2146 },

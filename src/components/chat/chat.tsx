@@ -10,20 +10,25 @@ import { parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
 import type { Cart } from "@/lib/contracts";
+import type { Suggestion } from "@/lib/moment";
 import { Message } from "./message";
 import { OwnKeyDialog, OwnKeyNote } from "./own-key-panel";
 import { readTab, writeTab } from "./storage";
+import { SuggestionCard } from "./suggestion-card";
 import { toolRuns } from "./tool-result";
+import { VoiceButton } from "./voice-button";
 
 const OWN_KEY = "genie-own-key";
 const STARTERS = [
   "Something spicy under ₹300 in 30 minutes",
-  "A light lunch, not too spicy",
+  "Kuch halka sa, zyada teekha nahi",
   "Biryani for two",
   "Surprise me with a dessert",
 ];
 
-export default function Chat({ userId, name }: { userId: string; name: string }) {
+type Props = { userId: string; name: string; suggestion: Suggestion | null };
+
+export default function Chat({ userId, name, suggestion }: Props) {
   const chatKey = `genie-chat-${userId}`;
   const [ownKey, setOwnKey] = useState<OwnKey | null>(() => readTab<OwnKey>(OWN_KEY));
   const [cart, setCart] = useState<Cart | null>(null);
@@ -54,7 +59,8 @@ export default function Chat({ userId, name }: { userId: string; name: string })
   useEffect(refreshCart, [refreshCart, finishedCalls]);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    if (messages.length > 0) end.current?.scrollIntoView({ block: "end" });
+    else window.scrollTo(0, 0);
   }, [messages, status]);
 
   const optionsFor = (key: OwnKey | null) => ({ body: key ? { ownKey: key } : {} });
@@ -103,6 +109,7 @@ export default function Chat({ userId, name }: { userId: string; name: string })
               <p className="mt-3 text-lg text-muted">
                 Say it however you like. I check every dish against your diet and allergens, and I never order without your yes.
               </p>
+              {suggestion && <SuggestionCard suggestion={suggestion} onPick={send} />}
               <ul className="mt-6 flex flex-wrap gap-2">
                 {STARTERS.map((starter) => (
                   <li key={starter}>
@@ -159,6 +166,7 @@ export default function Chat({ userId, name }: { userId: string; name: string })
               maxLength={1000}
               enterKeyHint="send"
             />
+            {!working && <VoiceButton onText={setInput} onDone={send} />}
             {working ? (
               <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
                 Stop

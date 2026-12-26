@@ -4,7 +4,7 @@ import { CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
-import { buildInstructions, type CustomerContext } from "./prompt";
+import { type Background, buildInstructions, type CustomerContext } from "./prompt";
 import { freeCandidates, ownKeyCandidate } from "./providers";
 import { refusalOutput } from "./tool-output";
 
@@ -18,6 +18,7 @@ export type GenieMessage = UIMessage<{ latencyMs: number; calls: ModelCall[] }>;
 type RunOptions = {
   messages: UIMessage[];
   customer: CustomerContext;
+  background?: Background;
   mcpUrl: string;
   /** The customer's own MCP token. Genie has no wider access than an outside assistant. */
   mcpToken: string;
@@ -47,7 +48,7 @@ export async function runGenie(options: RunOptions) {
     const tools = requireSeenPreview(await mcp.tools(), confirmableIds(messages));
     const result = streamText({
       model: createFallbackModel(candidates, { ownKey: Boolean(ownKey), onServed, cooldowns: ownKey ? undefined : cooldowns }),
-      instructions: buildInstructions(options.customer),
+      instructions: buildInstructions(options.customer, options.background),
       // Older tool results are dropped to stay inside small free token limits.
       // The cart lives on the server, so Genie can always look it up again.
       messages: pruneMessages({

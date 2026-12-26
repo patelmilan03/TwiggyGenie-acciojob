@@ -5,6 +5,7 @@ import { confirmableIds } from "./confirmation-gate";
 import { GenieError, parseError, serializeError } from "./errors";
 import { createFallbackModel } from "./fallback-model";
 import { ownKeySchema } from "./own-key";
+import { buildInstructions } from "./prompt";
 import { freeCandidates } from "./providers";
 import { refusalOutput } from "./tool-output";
 
@@ -151,5 +152,16 @@ describe("confirmation gate", () => {
   it("finds the second id of a high-value order", () => {
     const refused = tool(refusalOutput({ code: "SECOND_CONFIRMATION_REQUIRED", message: "Ask again", details: { confirmation_id: "c2" } }));
     expect(confirmableIds([user("yes"), refused, user("yes, go on")]).has("c2")).toBe(true);
+  });
+});
+
+describe("instructions", () => {
+  const customer = { city: "Pune", diet: "veg", allergens: [], budget: null };
+
+  it("includes past orders only when there are some", () => {
+    expect(buildInstructions(customer)).not.toContain("PAST ORDERS");
+    const items = [{ dish_id: "D0001", name: "Dosa", quantity: 2, unit_price: 100, line_total: 200 }];
+    const order = { restaurant: { restaurant_id: "R001", name: "Chaat Hub 1" }, items, placed_at: "2026-12-25T10:00:00.000Z" };
+    expect(buildInstructions(customer, { recentOrders: [order] })).toContain("2026-12-25, Chaat Hub 1: 2 x Dosa (D0001)");
   });
 });
