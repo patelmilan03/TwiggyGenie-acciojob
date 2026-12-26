@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+[![CI](https://github.com/patelmilan03/TwiggyGenie-acciojob/actions/workflows/ci.yml/badge.svg)](https://github.com/patelmilan03/TwiggyGenie-acciojob/actions/workflows/ci.yml)
+
 Order food from any AI assistant, or from Genie, Twiggy's own chat. Built for India AI Open 2026, Round 2 (AI Engineer, Build).
 
 - **Commerce API:** restaurants, menus, carts, orders and an order-status simulator
@@ -96,28 +98,36 @@ npm run dev
 | `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY` | The Genie chat. The MCP server needs neither |
 | `CRON_SECRET` | The daily keep-alive job |
 
+On Vercel, each build runs `npm run db:setup` first. It is safe to repeat.
+
+## Tests
+
 ```bash
-npm test            # needs no database or keys: it runs on an in-memory Postgres
+npm test                      # needs no database or keys: it runs on an in-memory Postgres
+npm run test:coverage         # the same tests, and fails if coverage of the server code drops below 92%
+npm run test:smoke -- <url>   # orders a meal through a running app
 npm run typecheck
 npm run lint
 ```
 
-On Vercel, each build runs `npm run db:setup` first. It is safe to repeat.
+The chat tests run whole conversations through `/api/chat` and the real MCP server. Only the model is scripted, so they check the guardrails, not how well a real model understands people. The evals do that.
+
+[CI](.github/workflows/ci.yml) runs on every push. It runs the tests, lint and type checks, checks that every schema change has a migration, then migrates, seeds and builds the app against Postgres 17 and orders a meal through it.
 
 ## Feature status
 
 | | Feature | Status |
 |---|---|---|
-| M1 | Accounts and profile | Backend done, pages in progress |
+| M1 | Accounts and profile | Done |
 | M2 | Commerce API and simulator | Done |
 | M3 | MCP server | Done, checked locally with MCP Inspector |
-| M4 | Genie agent | In progress |
+| M4 | Genie agent | Working, evals not run yet |
 | M5 | Guardrails in code | Done |
 | M6 | Evals | In progress |
-| G1 | Streaming replies and tool trace | In progress |
-| G2 | Memory of past orders | Planned |
-| G3 | Live order tracking | Backend done, chat in progress |
-| Bonus | Voice, Hinglish, suggestions, group orders | Planned |
+| G1 | Streaming replies and tool trace | Built, being tested |
+| G2 | Memory of past orders | Built, being tested |
+| G3 | Live order tracking | Done |
+| Bonus | Voice, Hinglish, suggestions, group orders | Built, being tested |
 
 ## Eval results
 
