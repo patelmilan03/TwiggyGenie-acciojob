@@ -1,4 +1,4 @@
-/** The steel tiffin that holds a cart. Each child is one tier. */
+/** The brass tiffin that holds a cart. Each child is one tier. */
 export function Tiffin({ title, note, base, children }: { title: string; note?: React.ReactNode; base?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>

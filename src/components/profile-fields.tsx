@@ -71,7 +71,7 @@ export function AllergenChoices({ value = [], hint }: { value?: string[]; hint: 
 
 function Choice({ children, ...input }: React.ComponentProps<"input">) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-rim bg-card px-4 has-checked:border-brand has-checked:bg-brand-soft">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-edge bg-card px-4 has-checked:border-brand has-checked:bg-brand-soft">
       <input className="size-4 accent-brand" {...input} />
       {children}
     </label>

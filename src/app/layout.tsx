@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Order food by chat. Genie respects your diet, allergens and budget, and never orders without your yes.",
 };
 
-export const viewport: Viewport = { themeColor: "#1a3fb0" };
+export const viewport: Viewport = { themeColor: "#0f4a4f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
