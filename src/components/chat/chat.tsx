@@ -170,7 +170,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
             </label>
             <input
               id="genie-input"
-              className="min-h-12 min-w-0 flex-1 bg-transparent px-3 text-lg placeholder:text-muted focus-visible:outline-none"
+              className="min-h-12 min-w-0 flex-1 bg-transparent px-2.5 text-base sm:px-3 sm:text-lg placeholder:text-muted focus-visible:outline-none"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder="Masala dosa for two"

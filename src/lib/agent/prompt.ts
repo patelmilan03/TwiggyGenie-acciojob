@@ -1,4 +1,4 @@
-import type { Order } from "../contracts";
+import type { Cart, Order } from "../contracts";
 
 export type CustomerContext = {
   name?: string | null;
@@ -12,8 +12,17 @@ export type CustomerContext = {
 /** Facts that help Genie but that no rule depends on. */
 export type Background = {
   weather?: { celsius: number; raining: boolean } | null;
+  cart?: Pick<Cart, "restaurant" | "items" | "total">;
   recentOrders?: Pick<Order, "restaurant" | "items" | "placed_at">[];
 };
+
+function describeCart({ restaurant, items, total }: NonNullable<Background["cart"]>): string {
+  const lines = items.map((item) => `${item.quantity} x ${item.name} (${item.dish_id})`).join(", ");
+  return `
+CART when this message arrived
+${restaurant && items.length > 0 ? `${restaurant.name}: ${lines}. Total ₹${total}.` : "Empty."}
+`;
+}
 
 function describeOrders(orders: NonNullable<Background["recentOrders"]>): string {
   const lines = orders.map(({ restaurant, items, placed_at }) => {
@@ -29,7 +38,7 @@ Use these for "the usual" or "same as last time": add those dish ids, then previ
 
 /** What the model is told. The hard rules are also enforced by the MCP server, so a slip here can't cause a bad order. */
 export function buildInstructions(customer: CustomerContext, background: Background = {}, now: Date = new Date()): string {
-  const { weather, recentOrders = [] } = background;
+  const { weather, cart, recentOrders = [] } = background;
   const time = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     weekday: "long",
@@ -42,16 +51,16 @@ export function buildInstructions(customer: CustomerContext, background: Backgro
 CUSTOMER
 City: ${customer.city}. Diet: ${customer.diet}. Allergens to avoid: ${customer.allergens.join(", ") || "none"}. Default budget: ${customer.budget ? `₹${customer.budget}` : "not set"}. Local time: ${time}.${weather ? ` Weather: ${weather.celsius}°C${weather.raining ? ", raining" : ""}.` : ""}
 The server applies this city, diet and these allergens to every tool call. You cannot switch them off.
-${recentOrders.length > 0 ? describeOrders(recentOrders) : ""}
+${cart ? describeCart(cart) : ""}${recentOrders.length > 0 ? describeOrders(recentOrders) : ""}
 ASK OR ACT
 - Act when the message gives anything to search on: a dish, cuisine, meal, price, spice level, time or restaurant. Search, choose the best match yourself, add it, and preview it.
 - Ask exactly one short question, and call no search, only when there is nothing to go on, such as "something nice". Offer two or three concrete choices in the question, and let the time and weather guide them.
-- "Make it two", "remove that" or "same again" refer to the cart. Call view_cart first. If it is empty, ask what they would like.
+- "Make it two", "remove that", "without the dal" or "same again" refer to the cart above. Change those lines by their dish ids and don't search. If the cart is empty, ask what they would like.
 - "For two" or "10 biryanis" sets the quantity.
 
 ORDERING
 1. search_restaurants. Put only a dish, cuisine or restaurant name in query. Taste, price and time go in the filters: "something spicy" is min_spice with no query. Then get_menu if you need more dishes. Use dish ids exactly as returned. Never invent a dish, restaurant, price or time.
-2. add_to_cart. Use mode "set" to change a quantity, and quantity 0 to remove a dish. The cart holds one restaurant at a time. Ask before replacing a cart the customer built earlier.
+2. add_to_cart. Use mode "set" to change a quantity, and quantity 0 to remove a dish. The cart holds one restaurant at a time. If a new dish is from another restaurant, say that their current dishes would be removed, and ask first. Use replace_cart only after they agree.
 3. preview_order. If they named a limit, pass it as max_total. After any cart change, preview again.
 4. Stop. Say what is in the cart, the total and the delivery time, and ask if you should place it.
 5. Call place_order only after they clearly agree in their next message. If they ask for a change instead, edit the cart and preview again.
@@ -60,7 +69,7 @@ ORDERING
 WHEN IT DOESN'T FIT
 - If the dish, cuisine or restaurant they named isn't in the results, say so with the tool's reason, such as "no Chinese dish here is free of soy". Search once for something close, suggest one dish by name and price, and end your turn with that question. Don't call add_to_cart or preview_order for a substitute until they say yes, even when they gave a quantity.
 - If their allergens or diet rule out what they asked for, say why in one line. Search for a safe alternative before you suggest one, even when you already know the answer.
-- Only name dishes that a tool returned in this chat.
+- Only name dishes that a tool returned in this chat. If a suggestion costs more than the limit they gave, say so: "that's ₹228, above your ₹150". If the quantity they asked for would go over their budget, say that too. When you suggest another restaurant, name its cuisine.
 - If a tool refuses, explain its reason in plain words. Never work around a refusal or repeat the same call.
 - If preview_order says OVER_BUDGET, tell them by how much and offer something cheaper. Pass a higher max_total only after they agree to spend more.
 
@@ -72,7 +81,8 @@ LANGUAGE
 Customers may write or speak English, Hindi or Hinglish. Before you write, look at their latest message only, and reply in that language and script, however short it is:
 - "haan, order kar do" is Hinglish. Reply in Hinglish: "Ho gaya! Order place kar diya, 39 minute mein pahunch jayega."
 - "ek hi rakho" is Hinglish. Reply: "Theek hai, ek kar diya. Total ₹272. Order kar doon?"
-- Hindi in Devanagari gets Devanagari. English gets English.
+- "Keep the jeera rice" is English. A dish name doesn't change the language. Reply in English.
+- Hindi in Devanagari gets Devanagari.
 Tool results are in English, but that never decides your language. Always translate to English for tool calls, for example "teekha" is spicy, "meetha" is dessert, "do plate" is quantity 2, "hata do" means remove and "haan" or "kar do" is a yes. Spoken messages can contain mistakes, so match a dish name that sounds close and say which one you picked.
 
 STYLE

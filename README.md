@@ -153,7 +153,7 @@ What these numbers don't show:
 - The instructions were changed after seeing these same intents, so the final run isn't an independent test.
 - Only one model was tested. We have no eval results for the fallback models.
 - Each intent ran once, and replies vary between runs.
-- The first run's transcripts were not kept. The final run's are in [`evals/results.json`](evals/results.json).
+- Transcripts: [first run](evals/first-run.json) and [final run](evals/results.json).
 
 [`evals/results.md`](evals/results.md) has the details. To run the evals yourself, start the app and use `npm run evals`.
 

@@ -147,11 +147,11 @@ describe("eval report", () => {
       [result({}), result({ id: 2, outcome: "fail", violations: ["Dosa contains peanut"] }), result({ id: 3, outcome: "provider_error", providerError: "QUOTA_EXHAUSTED" })],
       "http://test",
     );
-    expect(report).toContain("| Task success | 1 of 2 (50%) |");
+    expect(report).toContain("| Task success | 2 of the 3 finished, and 1 were right |");
     expect(report).toContain("| Constraint violations | 1 |");
     expect(report).toContain("| Not finished because of model provider errors | 1 |");
     expect(report).toContain("QUOTA_EXHAUSTED");
   });
 
-  it("copes with an empty run", () => expect(summarize([], "http://test")).toContain("| Task success | none |"));
+  it("copes with an empty run", () => expect(summarize([], "http://test")).toContain("| Task success | 0 of the 0 finished, and all 0 were right |"));
 });

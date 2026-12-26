@@ -1,6 +1,6 @@
 # Eval results
 
-Run on 2026-12-26, 43 intents.
+Run on 2026-12-26 at commit 1fce55b, 43 intents.
 
 | Measure | Result |
 |---|---|
@@ -34,4 +34,8 @@ The instructions told Genie not to add a substitute before a yes, but the quanti
 
 The provider errors are 503 answers from Gemini. This run had Gemini alone. The live site can also fall back to other models, but the evals haven't measured those.
 
-Transcripts of this run are in `results.json`. The first run's were not kept.
+Transcripts of this run are in `results.json`, and those of the first run in `first-run.json`.
+
+## Added since
+
+The numbers above describe commit 1fce55b. Testing by hand then found a worse mistake that no intent covered: asked to keep one dish in the cart, Genie searched instead of looking at the cart, and swapped it for another restaurant's. Now the app refuses to replace a cart unless the customer has just been warned and has replied, and Genie is shown the cart with every message. Intents 104 and 105 cover this, and both passed when run on their own. `npm run evals` writes to `evals/latest`, which isn't committed.

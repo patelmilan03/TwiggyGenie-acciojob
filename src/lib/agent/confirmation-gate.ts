@@ -44,6 +44,20 @@ export function agreedToSpend(messages: UIMessage[], budget: number, maxTotal: n
   );
 }
 
+/**
+ * Whether the customer has just been told that their cart belongs to another
+ * restaurant, and has replied. Without this, the model could empty the cart by
+ * itself, together with the dishes that friends added through a group link.
+ */
+export function agreedToReplaceCart(messages: UIMessage[]): boolean {
+  const lastUser = messages.findLastIndex((m) => m.role === "user");
+  const reply = messages[lastUser - 1];
+  return (
+    reply?.role === "assistant" &&
+    reply.parts.some((part) => "output" in part && readToolOutput(part.output).refusal?.code === "CART_RESTAURANT_CONFLICT")
+  );
+}
+
 const amountsIn = (text: string) => (text.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? []).map(Number);
 
 export const CONFIRMATION_NEEDED: Refusal = {

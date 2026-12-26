@@ -1,6 +1,6 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, type ToolSet, type UIMessage } from "ai";
-import { agreedToSpend, CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
+import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
@@ -75,12 +75,13 @@ export async function runGenie(options: RunOptions) {
   }
 }
 
-/** The chat's own rules on top of the server's: no order without a seen preview, and no higher limit without the customer. */
+/** The chat's own rules on top of the server's: no order without a seen preview, and no higher limit or emptied cart without the customer. */
 function guard(tools: ToolSet, messages: UIMessage[], budget?: number | null): ToolSet {
-  const { place_order: place, preview_order: preview } = tools;
-  if (!place?.execute || !preview?.execute) throw new Error("The MCP server is missing an order tool");
+  const { place_order: place, preview_order: preview, add_to_cart: add } = tools;
+  if (!place?.execute || !preview?.execute || !add?.execute) throw new Error("The MCP server is missing an order tool");
   const { execute: placeOrder } = place;
   const { execute: previewOrder } = preview;
+  const { execute: addToCart } = add;
   const allowed = confirmableIds(messages);
   return {
     ...tools,
@@ -90,6 +91,12 @@ function guard(tools: ToolSet, messages: UIMessage[], budget?: number | null): T
         if (input.confirmation_id && allowed.has(input.confirmation_id)) return placeOrder(input, context);
         return refusalOutput(CONFIRMATION_NEEDED);
       },
+    },
+    add_to_cart: {
+      ...add,
+      // Without replace_cart the server keeps the cart and answers with a refusal that Genie passes on.
+      execute: async (input: { replace_cart?: boolean }, context: Parameters<typeof addToCart>[1]) =>
+        addToCart(input.replace_cart && !agreedToReplaceCart(messages) ? { ...input, replace_cart: false } : input, context),
     },
     preview_order: {
       ...preview,

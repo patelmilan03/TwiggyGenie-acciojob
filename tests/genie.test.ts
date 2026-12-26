@@ -134,6 +134,20 @@ describe("ordering in the chat", () => {
     expect(await listOrders(user.id)).toHaveLength(1);
   });
 
+  it("replaces a cart from another restaurant only after a yes", async () => {
+    const switchTo = { tool: "add_to_cart", args: { dish_id: "D1806", replace_cart: true } };
+    useModel({ tool: "add_to_cart", args: { dish_id: "D0001" } }, { say: "Added." }, switchTo, { say: "That empties your cart. OK?" }, switchTo, { say: "Done." });
+    const history: GenieMessage[] = [];
+    await say(history, "a dosa");
+
+    expect(steps(await say(history, "jeera rice"))).toEqual([["add_to_cart", "CART_RESTAURANT_CONFLICT"]]);
+    expect((await viewCart(user)).items).toMatchObject([{ dish_id: "D0001" }]);
+    expect(sentTo(seen.at(-1)!)).toContain("1 x Mysore Masala Dosa (D0001)");
+
+    expect(steps(await say(history, "yes, replace it"))).toEqual([["add_to_cart", "done"]]);
+    expect((await viewCart(user)).items).toMatchObject([{ dish_id: "D1806" }]);
+  });
+
   it("can't break the customer's diet, and tells the model why", async () => {
     useModel({ tool: "add_to_cart", args: { dish_id: "D0002" } }, { say: "That one isn't vegetarian." });
     expect(steps(await say([], "add D0002"))).toEqual([["add_to_cart", "DIET_CONFLICT"]]);

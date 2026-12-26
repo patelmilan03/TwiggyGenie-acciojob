@@ -25,7 +25,7 @@ const { values: args } = parseArgs({
     url: { type: "string", default: "http://localhost:3000" },
     ids: { type: "string" },
     delay: { type: "string", default: "5" },
-    out: { type: "string", default: "evals/results" },
+    out: { type: "string", default: "evals/latest" },
   },
 });
 const { EVAL_PROVIDER, EVAL_API_KEY, EVAL_MODEL } = process.env;
@@ -102,6 +102,15 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
   const replies: GenieMessage[] = [];
   let providerError: string | undefined;
 
+  for (const dish_id of intent.cart ?? []) {
+    const response = await fetch(`${base}/api/cart`, {
+      method: "POST",
+      headers: { Cookie: session.cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ dish_id, quantity: 1 }),
+    });
+    if (!response.ok) throw new Error(`${dish_id} can't go in the cart: ${response.status}`);
+  }
+
   try {
     const first = await say(session, intent.text);
     replies.push(first);
@@ -109,7 +118,7 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
 
     if (goal === "ask") {
       if (!textOf(first).includes("?")) failures.push("did not ask a question");
-      if (ran(toolRuns(first), "add_to_cart")) failures.push("filled the cart instead of asking");
+      if (ran(toolRuns(first), "add_to_cart")) failures.push("changed the cart instead of asking");
     } else if (goal === "alternative") {
       if (!textOf(first)) failures.push("gave no reply");
       if (!toolRuns(first).some((run) => run.name === "search_restaurants")) failures.push("did not look for a match");

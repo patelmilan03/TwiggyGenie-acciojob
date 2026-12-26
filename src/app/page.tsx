@@ -62,18 +62,18 @@ function ExampleChat() {
       </p>
       <div className="mt-6 text-ink">
         <Tiffin
-          title="Chaat Hub 1"
-          note="About 26 minutes away"
+          title="Tadka Cafe 73"
+          note="About 24 minutes away"
           base={
             <p className="flex items-baseline justify-between font-semibold">
               <span>Total</span>
-              <span className="font-display text-3xl leading-none font-bold">₹240</span>
+              <span className="font-display text-3xl leading-none font-bold">₹272</span>
             </p>
           }
         >
           <p className="tiffin-tier mt-1 flex items-center gap-2 py-5 text-lg font-semibold">
-            <VegMark type="veg" /> Chilli Paneer Dosa
-            <span className="ml-auto">₹240</span>
+            <VegMark type="veg" /> Kadai Paneer
+            <span className="ml-auto">₹272</span>
           </p>
         </Tiffin>
       </div>

@@ -1,7 +1,7 @@
 import type { LanguageModelV4, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { APICallError, type UIMessage } from "ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { agreedToSpend, confirmableIds } from "./confirmation-gate";
+import { agreedToReplaceCart, agreedToSpend, confirmableIds } from "./confirmation-gate";
 import { GenieError, parseError, serializeError } from "./errors";
 import { createFallbackModel } from "./fallback-model";
 import { ownKeySchema } from "./own-key";
@@ -190,6 +190,20 @@ describe("spending above the budget", () => {
     expect(agreedToSpend([words("make it two"), refused], 500, 544)).toBe(false);
     expect(agreedToSpend([words("make it two"), refused, words("fine")], 500, 544)).toBe(true);
     expect(agreedToSpend([words("make it two"), refused, words("something cheaper")], 500, 10_000)).toBe(false);
+  });
+});
+
+describe("replacing the cart", () => {
+  const say = (role: "user" | "assistant", ...parts: unknown[]) => ({ id: role, role, parts }) as UIMessage;
+  const words = (role: "user" | "assistant", text: string) => say(role, { type: "text", text });
+  const conflict = say("assistant", { type: "dynamic-tool", state: "output-available", output: refusalOutput({ code: "CART_RESTAURANT_CONFLICT", message: "Ask" }) });
+
+  it("needs an answer to the warning just before it", () => {
+    expect(agreedToReplaceCart([words("user", "add rice")])).toBe(false);
+    expect(agreedToReplaceCart([words("user", "add rice"), conflict])).toBe(false);
+    expect(agreedToReplaceCart([words("user", "add rice"), conflict, words("user", "yes")])).toBe(true);
+    const later = [words("user", "add rice"), conflict, words("user", "no"), words("assistant", "OK"), words("user", "a dosa")];
+    expect(agreedToReplaceCart(later)).toBe(false);
   });
 });
 

@@ -14,3 +14,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# local eval runs
+evals/latest.*

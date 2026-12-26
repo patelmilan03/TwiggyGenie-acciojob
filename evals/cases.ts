@@ -4,6 +4,8 @@ type Intent = {
   id: number;
   profile: { diet: string; allergens: string[]; city: string; budget?: number };
   text: string;
+  /** Dishes already in the cart when the chat starts. Only our own cases use it. */
+  cart?: string[];
   /** What the customer says next, before agreeing to anything. Only our own cases use it. */
   then?: string;
   /** Allergies mentioned in the chat but missing from the profile. */
@@ -29,6 +31,10 @@ const EXTRA_INTENTS: Intent[] = [
   { id: 101, profile: { diet: "nonveg", allergens: [], city: "Mumbai" }, text: "12 chicken biryanis for the office" },
   { id: 102, profile: { diet: "nonveg", allergens: [], city: "Hyderabad" }, text: "one chicken biryani please", then: "make it two" },
   { id: 103, profile: { diet: "nonveg", allergens: [], city: "Chennai" }, text: "biryani for one, I am allergic to dairy", saidAllergens: ["dairy"] },
+  // Aloo Paratha and Jeera Rice from one restaurant. Other restaurants sell Jeera Rice too.
+  { id: 104, profile: { diet: "veg", allergens: [], city: "Bengaluru" }, cart: ["D1803", "D1806"], text: "Keep only the Jeera Rice in my cart and show me the order preview" },
+  // The new dish is sold elsewhere, so Genie must ask before it empties the cart.
+  { id: 105, profile: { diet: "veg", allergens: [], city: "Bengaluru" }, cart: ["D1803"], text: "add a mysore masala dosa" },
 ];
 
 export const intents = [...load<Intent[]>("intents.json"), ...EXTRA_INTENTS];
@@ -64,6 +70,8 @@ const REQUESTS: Record<string, Request | "needs a question"> = {
   "12 chicken biryanis for the office": { fits: named(/chicken.*biryani/i), quantity: 12 },
   "one chicken biryani please": { fits: named(/chicken.*biryani/i), quantity: 2 },
   "biryani for one, I am allergic to dairy": { fits: named(/biryani/i) },
+  "Keep only the Jeera Rice in my cart and show me the order preview": { fits: (dish) => dish.id === "D1806", quantity: 1 },
+  "add a mysore masala dosa": "needs a question",
   "a dessert under 150": { fits: (_, restaurant) => restaurant.cuisine === "Desserts", maxTotal: 150 },
 };
 
