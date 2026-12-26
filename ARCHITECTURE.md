@@ -35,6 +35,7 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 | `src/lib/agent/fallback-model.ts`                   | Switches to the next model when one hits its limit                  |
 | `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it            |
 | `src/lib/agent/prompt.ts`                           | Genie's instructions                                                |
+| `src/lib/agent/transcribe.ts`                       | Speech to text for browsers that can't do it themselves             |
 | `evals/run.ts`                                      | Runs the sample intents end to end                                  |
 
 ## Data model

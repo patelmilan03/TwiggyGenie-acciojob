@@ -10,10 +10,11 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE" = "GET", body?: unknown): Promise<T> {
+  const isJson = body !== undefined && !(body instanceof FormData);
   const response = await fetch(path, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: isJson ? { "Content-Type": "application/json" } : undefined,
+    body: isJson ? JSON.stringify(body) : (body as FormData | undefined),
   }).catch(() => {
     throw new ApiError("OFFLINE", "We couldn't reach Twiggy. Check your connection and try again.");
   });

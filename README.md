@@ -95,7 +95,7 @@ npm run dev
 | Variable | Needed for |
 |---|---|
 | `DATABASE_URL` | Everything |
-| `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY` | The Genie chat. The MCP server needs neither |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY` | The Genie chat. The Groq key also powers voice in Brave and Firefox. The MCP server needs neither |
 | `CRON_SECRET` | The daily keep-alive job |
 
 On Vercel, each build runs `npm run db:setup` first. It is safe to repeat.
@@ -128,6 +128,8 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | G2 | Memory of past orders | Built, being tested |
 | G3 | Live order tracking | Done |
 | Bonus | Voice, Hinglish, suggestions, group orders | Built, being tested |
+
+Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
 
 ## Eval results
 
