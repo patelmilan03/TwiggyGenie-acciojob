@@ -74,7 +74,7 @@ erDiagram
 
 **What Genie adds.** Genie's chat refuses `place_order` unless the preview was shown before the customer's latest message. It can't tell a "yes" from any other reply. If the customer answers "make it two", it relies on the model to change the cart, and the server refuses the old id once the cart has changed.
 
-The chat also stops the model from raising the budget by itself. A higher `max_total` passes only if the customer named that amount, or replied after being told the total. An outside assistant doesn't get either check.
+The chat also stops the model from raising the budget by itself. A higher `max_total` passes only if the customer named that amount, or replied after being told the total. It also can't replace a cart from another restaurant until the customer has been told about the clash and has replied. An outside assistant gets none of these three checks.
 
 ## Guardrails
 
@@ -118,3 +118,4 @@ The host shares a link, and friends add dishes to the host's cart without an acc
 - **An old confirmation id could be reused.** Preview twice, order with one id, add the same dish again, and the other id still worked. A new preview or a placed order now voids the rest. A separate audit of the backend found this.
 - **Sentence-like searches found nothing.** Assistants send text such as "biryani for two" or "paneer without nuts under 300". `src/lib/commerce/query.ts` now reads the limits out of the text first.
 - **Adding a dish took 2.8 seconds on the first preview.** The functions ran in the US by default, and each database query took about 215 ms. Moving them to Singapore cut the same call to about 0.2 seconds.
+- **Genie threw away a whole cart.** Asked to "keep only the Jeera Rice", it added Jeera Rice from another restaurant with `replace_cart: true`. The old cart, including a friend's dish, was gone, and Genie didn't say so. This happened on the preview, after the evals had passed, because every eval started with an empty cart. Two new cases now start with a full one. The chat code now blocks a replacement the customer hasn't answered for, and Genie sees the current cart with every message.

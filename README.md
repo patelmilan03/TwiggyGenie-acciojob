@@ -153,6 +153,7 @@ What these numbers don't show:
 - The instructions were changed after seeing these same intents, so the final run isn't an independent test.
 - Only one model was tested. We have no eval results for the fallback models.
 - Each intent ran once, and replies vary between runs.
+- Every intent in this run started with an empty cart. Testing by hand later found that [Genie could replace a full one without asking](ARCHITECTURE.md#what-broke). The fix and two new cases that start with a full cart came after this run.
 - Transcripts: [first run](evals/first-run.json) and [final run](evals/results.json).
 
 [`evals/results.md`](evals/results.md) has the details. To run the evals yourself, start the app and use `npm run evals`.
