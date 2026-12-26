@@ -33,6 +33,7 @@ export async function transcribe(recording: Blob, language: SpokenLanguage): Pro
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch(() => undefined);
     if (response?.ok) return String(((await response.json()) as { text?: string }).text ?? "").trim();
+    if (response?.status === 400) throw new CommerceError("INVALID_INPUT", "I couldn't make out that recording. Please try again.");
     limited ||= response?.status === 429;
     console.warn(`[genie] groq/${model} skipped:`, response?.status ?? "no answer");
   }

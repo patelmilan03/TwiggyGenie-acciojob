@@ -63,6 +63,8 @@ it("says why voice failed", async () => {
   expect((await send()).data.error.message).toMatch(/free limit/);
   groq(new Response("", { status: 503 }), new Response("", { status: 503 }));
   expect((await send()).data.error.message).toMatch(/isn't available/);
+  groq(new Response("", { status: 400 }));
+  expect((await send()).data.error.message).toMatch(/couldn't make out/);
   vi.stubEnv("GROQ_API_KEY", "");
   expect((await send()).data.error.message).toMatch(/isn't available/);
 });
