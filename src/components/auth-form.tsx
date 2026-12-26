@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
+import { DemoButton } from "@/components/demo-button";
 import { ProfileFields, readProfile } from "@/components/profile-fields";
 
-type Props = { mode: "login" | "signup"; demo?: { email: string; password: string } };
-
-export function AuthForm({ mode, demo }: Props) {
+export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -66,11 +65,7 @@ export function AuthForm({ mode, demo }: Props) {
           {mode === "login" ? "Log in" : "Create account"}
         </button>
       </form>
-      {demo && (
-        <button type="button" className="btn-quiet mt-3 w-full" disabled={busy} onClick={() => void submit("/api/auth/login", demo)}>
-          Use the demo account
-        </button>
-      )}
+      {mode === "login" && <DemoButton className="btn-quiet mt-3 w-full" />}
     </>
   );
 }

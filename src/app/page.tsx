@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DemoButton } from "@/components/demo-button";
 import { Tiffin } from "@/components/tiffin";
 import { VegMark } from "@/components/veg-mark";
 import { Wordmark } from "@/components/wordmark";
@@ -33,9 +34,7 @@ export default async function Home() {
                 <Link href="/signup" className="btn-primary min-h-13 px-6 text-lg">
                   Create an account
                 </Link>
-                <Link href="/login" className="btn min-h-13 border border-white px-6 text-lg text-white hover:bg-brand-deep">
-                  Try the demo account
-                </Link>
+                <DemoButton className="btn min-h-13 border border-white px-6 text-lg text-white hover:bg-brand-deep" />
               </div>
             </div>
             <ExampleChat />
