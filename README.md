@@ -1,2 +1,146 @@
-# TwiggyGenie-acciojob
-acciojob hackathon submission
+# Twiggy Genie
+
+Order food from any AI assistant, or from Genie, Twiggy's own chat. Built for India AI Open 2026, Round 2 (AI Engineer, Build).
+
+- **Commerce API:** restaurants, menus, carts, orders and an order-status simulator
+- **MCP server:** eight tools at `/mcp`, over Streamable HTTP, with a bearer token per user
+- **Genie:** a web chat that uses the same MCP tools
+
+The safety rules live in the server. An assistant that ignores its prompt, or is tricked by text in the data, still can't order a dish that breaks the user's diet or contains their allergens, and can't place an order without a confirmation id. [ARCHITECTURE.md](ARCHITECTURE.md) explains how, and where the limits are.
+
+## Try it
+
+**Live site:** https://twiggygenie-acciojob-micasso.vercel.app
+
+**Test login:** `demo@twiggy.example` with the password `twiggy-demo-2026`. The profile is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. The account is shared, so sign up for your own if you want a private cart.
+
+### Get an MCP token
+
+For a fresh test user, with no sign-up:
+
+```bash
+curl -X POST https://twiggygenie-acciojob-micasso.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+`diet` is `veg`, `jain`, `eggetarian` or `nonveg`. The other fields are optional. An allergen that the dataset can't check, such as sesame, is refused instead of being silently ignored.
+
+For your own account, log in and send `POST /api/mcp-token`. The token is shown once.
+
+### Connect a client
+
+**MCP Inspector**
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggygenie-acciojob-micasso.vercel.app/mcp \
+  --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+```
+
+**Cursor**, in `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggygenie-acciojob-micasso.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+**Claude Desktop**, in `claude_desktop_config.json`. It uses the `mcp-remote` bridge to send the token:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://twiggygenie-acciojob-micasso.vercel.app/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
+      "env": { "TWIGGY_AUTH": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+## MCP tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds open restaurants and dishes the user can eat. Says why when nothing matches, and offers safe alternatives |
+| `get_menu` | Lists a restaurant's dishes and marks which ones suit the user |
+| `add_to_cart` | Adds a dish, or sets its exact quantity (0 removes it) |
+| `view_cart` | Shows the cart |
+| `preview_order` | Prices the cart and returns a confirmation id that lasts 10 minutes |
+| `place_order` | Places the order. Needs the confirmation id |
+| `track_order` | Shows an order's status |
+| `cancel_order` | Cancels an order before the kitchen starts on it |
+
+A refusal comes back with `isError: true` and the text `{"error": {"code", "message", "details"}}`. The codes are listed in [`src/lib/errors.ts`](src/lib/errors.ts).
+
+## Run it locally
+
+You need Node 22 or later and a Postgres database, either local or a free [Neon](https://neon.com) project.
+
+```bash
+npm install
+cp .env.example .env.local   # then fill it in
+npm run db:setup             # creates the tables and loads the dataset
+npm run dev
+```
+
+| Variable | Needed for |
+|---|---|
+| `DATABASE_URL` | Everything |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY` | The Genie chat. The MCP server needs neither |
+| `CRON_SECRET` | The daily keep-alive job |
+
+```bash
+npm test            # needs no database or keys: it runs on an in-memory Postgres
+npm run typecheck
+npm run lint
+```
+
+On Vercel, each build runs `npm run db:setup` first. It is safe to repeat.
+
+## Feature status
+
+| | Feature | Status |
+|---|---|---|
+| M1 | Accounts and profile | Backend done, pages in progress |
+| M2 | Commerce API and simulator | Done |
+| M3 | MCP server | Done, checked locally with MCP Inspector |
+| M4 | Genie agent | In progress |
+| M5 | Guardrails in code | Done |
+| M6 | Evals | In progress |
+| G1 | Streaming replies and tool trace | In progress |
+| G2 | Memory of past orders | Planned |
+| G3 | Live order tracking | Backend done, chat in progress |
+| Bonus | Voice, Hinglish, suggestions, group orders | Planned |
+
+## Eval results
+
+Not run yet. Real numbers will go here, including the failures.
+
+## Why Neon and not Supabase
+
+The live link has to work unattended until 31 January.
+
+- **Supabase** [pauses free projects](https://supabase.com/docs/guides/platform/free-project-pausing) after a week of low activity. A paused database would take the site down until someone noticed.
+- **Neon** [doesn't pause idle projects](https://neon.com/faqs/does-neon-pause-inactive-projects). It sleeps after 5 idle minutes and wakes on the next query.
+
+The cost is a slightly slower first request after a quiet spell. We also give up Supabase's built-in sign-in, so accounts are handled in [`src/lib/session.ts`](src/lib/session.ts).
+
+A keep-alive job queries the database once a day as a health check. It doesn't run more often because Neon's free plan has 100 compute hours a month, and staying awake all day would use them up in about 17 days.
+
+## AI usage log
+
+Milan made the product decisions. Claude (Claude Code) wrote most of the code.
+
+| Date | Work | What AI did | What Milan decided or checked |
+|---|---|---|---|
+| 26 Dec | Planning | Read the brief, analysed the dataset, proposed the architecture | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses |
+| 26 Dec | Backend and MCP server | Wrote the code and tests | |
+
+Problems found while checking the AI's own code are in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke).
