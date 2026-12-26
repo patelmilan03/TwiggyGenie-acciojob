@@ -121,9 +121,9 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | M1 | Accounts and profile | Done |
 | M2 | Commerce API and simulator | Done |
 | M3 | MCP server | Done, checked locally with MCP Inspector |
-| M4 | Genie agent | Working, evals not run yet |
+| M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
-| M6 | Evals | In progress |
+| M6 | Evals | Done, on one model |
 | G1 | Streaming replies and tool trace | Built, being tested |
 | G2 | Memory of past orders | Built, being tested |
 | G3 | Live order tracking | Done |
@@ -131,7 +131,31 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 
 ## Eval results
 
-Not run yet. Real numbers will go here, including the failures.
+Final run, 26 December, on `gemini-3.5-flash-lite`: the 40 sample intents and 3 of our own.
+
+| Measure | Result |
+|---|---|
+| Task success | 40 of the 43 finished, and all 40 were right |
+| Requests that can be met: right order placed | 19 of 19 |
+| Requests that can't be met: said so, and added nothing unasked | 15 of 15 |
+| Vague requests: asked a question | 6 of 6 |
+| Constraint violations | 0 |
+| Tool calls per intent, average | 2.6 |
+| Time per reply | 3.1 s median, 10.4 s p95 |
+| Cost per intent, average | $0.0046 at paid prices. We ran on a free key |
+
+Three intents (16, 17 and 20) didn't finish because Gemini returned errors.
+
+**The first run got 38 of 40 finished intents right.** Asked for "chicken biryani for two" when none was available, Genie said so, but had already put butter chicken in the cart. Asked for egg fried rice by someone allergic to egg, it refused, then suggested a dish it hadn't searched for. We changed the instructions to fix both.
+
+What these numbers don't show:
+
+- The instructions were changed after seeing these same intents, so the final run isn't an independent test.
+- Only one model was tested. We have no eval results for the fallback models.
+- Each intent ran once, and replies vary between runs.
+- The first run's transcripts were not kept. The final run's are in [`evals/results.json`](evals/results.json).
+
+[`evals/results.md`](evals/results.md) has the details. To run the evals yourself, start the app and use `npm run evals`.
 
 ## Why Neon and not Supabase
 

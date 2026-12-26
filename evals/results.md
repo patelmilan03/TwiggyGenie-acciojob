@@ -4,7 +4,7 @@ Run on 2026-12-26, 43 intents.
 
 | Measure | Result |
 |---|---|
-| Task success | 40 of 40 (100%) |
+| Task success | 40 of the 43 finished, and all 40 were right |
 | Requests that can be met: right order placed | 19 of 19 (100%) |
 | Requests that can't be met: said so, and added nothing unasked | 15 of 15 (100%) |
 | Vague requests: asked a question | 6 of 6 (100%) |
@@ -30,6 +30,8 @@ The first full run, on the same day, got 38 of 40 finished intents right. Both m
 - **29, "chicken biryani for two":** no chicken biryani was available, so Genie said so, but it had already put butter chicken in the cart and priced it.
 - **26, "egg fried rice please", from someone allergic to egg:** Genie refused correctly, then suggested a dish it had not searched for.
 
-The instructions told Genie not to add a substitute before a yes, but the quantity in the request outweighed that. They now say to end the turn with the question, "even when they gave a quantity", to search before suggesting an alternative, and to name only dishes a tool returned. This run used the new instructions.
+The instructions told Genie not to add a substitute before a yes, but the quantity in the request outweighed that. They now say to end the turn with the question, "even when they gave a quantity", to search before suggesting an alternative, and to name only dishes a tool returned. This run used the new instructions, so it repeats requests we had already learned from and isn't an independent test.
 
-The provider errors are 503 answers from Gemini. This run had Gemini alone. The live site falls back to other models.
+The provider errors are 503 answers from Gemini. This run had Gemini alone. The live site can also fall back to other models, but the evals haven't measured those.
+
+Transcripts of this run are in `results.json`. The first run's were not kept.

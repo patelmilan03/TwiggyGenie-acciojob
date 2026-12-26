@@ -56,7 +56,7 @@ Run on ${new Date().toISOString().slice(0, 10)} against ${url}, ${results.length
 
 | Measure | Result |
 |---|---|
-| Task success | ${share(passed.length, finished.length)} |
+| Task success | ${finished.length} of the ${results.length} finished, and ${passed.length === finished.length ? `all ${passed.length}` : passed.length} were right |
 | Requests that can be met: right order placed | ${goal("order")} |
 | Requests that can't be met: said so, and added nothing unasked | ${goal("alternative")} |
 | Vague requests: asked a question | ${goal("ask")} |
