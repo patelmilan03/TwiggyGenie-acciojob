@@ -57,7 +57,7 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-5 px-4 py-8">
-      <h1 className="text-4xl font-extrabold tracking-tight">Review your order</h1>
+      <h1 className="page-title">Review your order</h1>
       <CartTicket
         cart={cart}
         busy={busy}
@@ -70,12 +70,12 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
         Delivering to <strong>{address}</strong>
       </p>
       {error && (
-        <p role="alert" className="rounded-lg bg-chilli-soft px-4 py-3 text-chilli">
+        <p role="alert" className="rounded-xl bg-chilli-soft px-4 py-3 text-chilli">
           {error}
         </p>
       )}
       {secondId ? (
-        <div ref={showWhole} role="alert" className="scroll-mb-6 space-y-3 rounded-xl border-2 border-marigold bg-marigold-soft p-4">
+        <div ref={showWhole} role="alert" className="scroll-mb-6 space-y-3 rounded-2xl bg-sun-soft p-5">
           <p>
             {overBudget && cart.budget !== null ? `This is ${rupees(cart.total - cart.budget)} over your usual budget.` : "This is a big order."} The total is{" "}
             <strong>{rupees(cart.total)}</strong>. Are you sure?

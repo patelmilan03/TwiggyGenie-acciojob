@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Baloo_2, Mukta } from "next/font/google";
 import "./globals.css";
 
-const heading = Bricolage_Grotesque({ variable: "--font-heading", subsets: ["latin"] });
-const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
+const heading = Baloo_2({ variable: "--font-heading", subsets: ["latin"] });
+const body = Mukta({ variable: "--font-body", subsets: ["latin", "latin-ext", "devanagari"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "Twiggy Genie", template: "%s · Twiggy Genie" },
   description: "Order food by chat. Genie respects your diet, allergens and budget, and never orders without your yes.",
 };
 
-export const viewport: Viewport = { themeColor: "#f4f7f2" };
+export const viewport: Viewport = { themeColor: "#1a3fb0" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

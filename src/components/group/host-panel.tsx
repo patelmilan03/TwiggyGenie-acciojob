@@ -58,7 +58,7 @@ export function HostPanel({ restaurantId, onCart }: { restaurantId: string; onCa
 
   const link = code ? `${window.location.origin}/group/${code}` : "";
   return (
-    <section aria-labelledby="group-title" className="rounded-xl border border-line bg-card p-4">
+    <section aria-labelledby="group-title" className="panel">
       <h2 id="group-title" className="text-lg font-bold">
         Order with friends
       </h2>

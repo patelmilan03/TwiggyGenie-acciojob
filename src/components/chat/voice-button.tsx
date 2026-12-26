@@ -79,7 +79,7 @@ export function VoiceButton({ onText, onDone }: Props) {
   return (
     <div className="relative flex shrink-0">
       {problem && (
-        <p role="alert" className="absolute right-0 bottom-full mb-2 w-56 rounded-lg bg-ink px-3 py-2 text-sm text-paper">
+        <p role="alert" className="absolute right-0 bottom-full mb-2 w-56 rounded-xl bg-ink px-3 py-2 text-sm text-paper">
           {problem}
         </p>
       )}
@@ -88,7 +88,7 @@ export function VoiceButton({ onText, onDone }: Props) {
         aria-pressed={listening}
         aria-label={listening ? "Stop listening" : "Order by voice"}
         onClick={toggle}
-        className={`grid min-h-12 w-12 place-items-center rounded-l-lg border ${listening ? "border-chilli bg-chilli text-white" : "border-line bg-card hover:border-leaf"}`}
+        className={`grid min-h-12 w-12 place-items-center rounded-xl ${listening ? "bg-chilli text-white" : "text-brand hover:bg-brand-soft"}`}
       >
         <svg viewBox="0 0 24 24" className={`size-5 ${listening ? "working-dot" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -100,7 +100,7 @@ export function VoiceButton({ onText, onDone }: Props) {
         disabled={listening}
         onClick={switchLanguage}
         aria-label={`Voice language: ${language === "en-IN" ? "English" : "Hindi"}. Tap to change.`}
-        className="min-h-12 w-10 rounded-r-lg border border-l-0 border-line bg-card text-sm font-semibold hover:text-leaf"
+        className="min-h-12 w-10 rounded-xl text-sm font-semibold hover:bg-brand-soft"
       >
         {LANGUAGES[language]}
       </button>

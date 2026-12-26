@@ -14,14 +14,18 @@ export default async function GroupPage({ params }: PageProps<"/group/[code]">) 
     throw error;
   });
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Wordmark />
-      <main className="mt-6 pb-12">
+    <>
+      <header className="bg-brand px-4 py-3 text-white">
+        <div className="mx-auto max-w-2xl">
+          <Wordmark />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-2xl px-4 py-8">
         {group?.open ? (
           <GuestMenu initial={group} menu={await groupMenu(code)} />
         ) : (
           <div className="space-y-4">
-            <h1 className="text-3xl font-extrabold tracking-tight">{group ? "This group order is closed" : "This link isn't valid"}</h1>
+            <h1 className="page-title">{group ? "This group order is closed" : "This link isn't valid"}</h1>
             <p className="text-muted">
               {group ? `${group.host_name} has placed the order, or the link has expired.` : "Ask your friend to send the link again."}
             </p>
@@ -31,6 +35,6 @@ export default async function GroupPage({ params }: PageProps<"/group/[code]">) 
           </div>
         )}
       </main>
-    </div>
+    </>
   );
 }

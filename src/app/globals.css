@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f4f7f2;
+  --color-paper: #e6ecf2;
   --color-card: #ffffff;
-  --color-ink: #14231a;
-  --color-muted: #56655b;
-  --color-line: #d9e2d6;
-  --color-leaf: #0b6b43;
-  --color-leaf-deep: #084d31;
-  --color-leaf-soft: #e2f0e4;
-  --color-marigold: #ffb31a;
-  --color-marigold-soft: #fff3d6;
-  --color-chilli: #c42f24;
-  --color-chilli-soft: #fdeae7;
+  --color-ink: #0b1533;
+  --color-muted: #3f4b66;
+  --color-line: #c2cddc;
+  --color-brand: #1a3fb0;
+  --color-brand-deep: #12307f;
+  --color-brand-soft: #dbe4fa;
+  --color-sun: #ffb400;
+  --color-sun-deep: #f0a500;
+  --color-sun-soft: #fff0c7;
+  --color-ok: #0b6e33;
+  --color-chilli: #b3261e;
+  --color-chilli-soft: #fde6e3;
+  --color-rim: #8fa1bb;
   --font-sans: var(--font-body), "Noto Sans Devanagari", system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
@@ -36,32 +39,43 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-leaf);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }
 
-@utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:opacity-50;
-}
-@utility btn-primary {
-  @apply btn bg-leaf text-white hover:bg-leaf-deep;
-}
-@utility btn-quiet {
-  @apply btn border border-line bg-card text-ink hover:border-leaf;
-}
-@utility field {
-  @apply min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink placeholder:text-muted;
+@utility page-title {
+  @apply font-display text-3xl leading-tight font-bold sm:text-4xl;
 }
 
-/* The cart is drawn as a kitchen order ticket, torn off along the bottom. */
-@utility ticket {
-  --tooth: 12px;
-  background: var(--color-card);
-  padding-bottom: calc(var(--tooth) + 1rem);
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) calc(var(--tooth) / 2) repeat-x,
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) / 2) no-repeat;
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:opacity-50;
+}
+/* Yellow is only for the step that moves an order forward. */
+@utility btn-primary {
+  @apply btn bg-sun text-ink hover:bg-sun-deep;
+}
+@utility btn-brand {
+  @apply btn bg-brand text-white hover:bg-brand-deep;
+}
+@utility btn-quiet {
+  @apply btn border border-line bg-card text-ink hover:border-brand hover:text-brand;
+}
+@utility field {
+  @apply min-h-11 w-full rounded-xl border border-rim bg-card px-3 text-base text-ink placeholder:text-muted;
+}
+@utility panel {
+  @apply rounded-2xl bg-card p-5;
+}
+
+/* The cart is a steel tiffin: a lid, one tier for each dish, and the total as its base. */
+@utility tiffin-tier {
+  background: linear-gradient(90deg, #ccd6e2, #fbfcfe 24%, #eef2f7 62%, #c6d1de);
+  box-shadow: inset 0 -3px 0 var(--color-rim);
+  @apply rounded-xl px-5 py-3;
+}
+@utility tiffin-handle {
+  @apply mx-auto h-8 w-28 rounded-t-3xl border-[7px] border-b-0 border-rim;
 }
 
 @keyframes blink {

@@ -53,7 +53,7 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
 
   const title = (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">
+      <h1 className="page-title">
         {group.host_name} is ordering from {menu.restaurant.name}
       </h1>
       <p className="mt-2 text-muted">Add what you want. {group.host_name} checks everything and places one order for the group.</p>
@@ -71,7 +71,7 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
           </label>
           <DietChoices />
           <AllergenChoices hint="We hide dishes that contain these." />
-          <button type="submit" className="btn-primary">
+          <button type="submit" className="btn-brand">
             See the menu
           </button>
         </form>
@@ -85,16 +85,16 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
   return (
     <>
       {title}
-      <p className="mt-4 rounded-lg bg-leaf-soft px-4 py-3">
+      <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
         Hi {guest.name}. These {dishes.length} of {menu.dishes.length} dishes fit you.
       </p>
       <GroupList group={group} />
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-chilli-soft px-4 py-3 text-chilli">
+        <p role="alert" className="mt-4 rounded-xl bg-chilli-soft px-4 py-3 text-chilli">
           {error}
         </p>
       )}
-      <ul className="mt-4 divide-y divide-line">
+      <ul className="mt-4 divide-y divide-line rounded-2xl bg-card px-5">
         {dishes.map((dish) => {
           const quantity = mine[dish.dish_id] ?? 0;
           return (

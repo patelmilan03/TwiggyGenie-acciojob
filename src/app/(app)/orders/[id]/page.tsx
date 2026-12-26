@@ -18,10 +18,10 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
   });
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-8">
-      <h1 className="text-4xl font-extrabold tracking-tight">Track your order</h1>
+      <h1 className="page-title">Track your order</h1>
       <OrderTracker initial={order} linked={false} />
       <h2 className="mt-8 text-xl font-bold">What you ordered</h2>
-      <ul className="mt-2 space-y-1">
+      <ul className="panel mt-3 space-y-2">
         {order.items.map((item) => (
           <li key={item.dish_id} className="flex justify-between gap-4">
             <span>

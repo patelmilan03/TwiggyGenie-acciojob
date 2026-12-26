@@ -11,7 +11,7 @@ type Block = { kind: "text"; text: string } | { kind: "tools"; runs: ToolRun[] }
 export function Message({ message, last, working, onAnswer }: Props) {
   if (message.role === "user") {
     return (
-      <div className="my-4 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-leaf px-4 py-2.5 whitespace-pre-wrap text-white">
+      <div className="my-4 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 text-lg whitespace-pre-wrap text-white">
         {message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")}
       </div>
     );
@@ -31,7 +31,7 @@ export function Message({ message, last, working, onAnswer }: Props) {
       {typeof askAgain === "number" && last && !working && <ConfirmAgainCard total={askAgain} onAnswer={onAnswer} />}
       {order && <OrderTracker initial={order} />}
       {models.length > 0 && (
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-sm text-muted">
           Answered by {models.map((id) => id.split("/").at(-1)).join(", then ")} in {((message.metadata?.latencyMs ?? 0) / 1000).toFixed(1)} s
         </p>
       )}

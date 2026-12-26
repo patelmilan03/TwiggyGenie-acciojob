@@ -9,7 +9,7 @@ type NoteProps = { value: OwnKey | null; highlight: boolean; onOpen: () => void;
 export function OwnKeyNote({ value, highlight, onOpen, onRemove }: NoteProps) {
   return (
     <aside
-      className={`rounded-xl border p-4 text-sm ${highlight ? "border-marigold bg-marigold-soft" : "border-line bg-card"}`}
+      className={`rounded-2xl p-4 text-sm ${highlight ? "bg-sun-soft" : "bg-card"}`}
       aria-label="About Genie's AI tokens"
     >
       {value ? (
@@ -19,10 +19,10 @@ export function OwnKeyNote({ value, highlight, onOpen, onRemove }: NoteProps) {
             close it.
           </p>
           <div className="mt-2 flex gap-4">
-            <button type="button" className="min-h-10 font-semibold text-leaf underline underline-offset-4" onClick={onOpen}>
+            <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onOpen}>
               Change key
             </button>
-            <button type="button" className="min-h-10 font-semibold text-leaf underline underline-offset-4" onClick={onRemove}>
+            <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onRemove}>
               Remove key
             </button>
           </div>
@@ -33,7 +33,7 @@ export function OwnKeyNote({ value, highlight, onOpen, onRemove }: NoteProps) {
             <strong>Genie not replying?</strong> It runs on free AI tokens, and they have probably run out. You can keep going with your own API
             key from any major provider.
           </p>
-          <button type="button" className="min-h-10 font-semibold text-leaf underline underline-offset-4" onClick={onOpen}>
+          <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onOpen}>
             Use your own key
           </button>
         </>
@@ -84,7 +84,7 @@ export function OwnKeyDialog({ ref: dialog, value, onSave }: DialogProps) {
           <input name="apiKey" type="password" required className="field" autoComplete="off" spellCheck={false} />
         </label>
         <p className="!mt-1 text-sm">
-          <a href={PROVIDERS[provider].keysUrl} target="_blank" rel="noreferrer" className="text-leaf underline underline-offset-4">
+          <a href={PROVIDERS[provider].keysUrl} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-4">
             Get a key from {PROVIDERS[provider].label.replace(/ \(.*/, "")}
           </a>
         </p>
@@ -104,7 +104,7 @@ export function OwnKeyDialog({ ref: dialog, value, onSave }: DialogProps) {
           <button type="button" className="btn-quiet" onClick={() => dialog.current?.close()}>
             Cancel
           </button>
-          <button type="submit" className="btn-primary">
+          <button type="submit" className="btn-brand">
             Use this key
           </button>
         </div>

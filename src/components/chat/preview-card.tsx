@@ -5,7 +5,7 @@ type Props = { preview: OrderPreview; active: boolean; onAnswer: (text: string) 
 
 export function PreviewCard({ preview, active, onAnswer }: Props) {
   return (
-    <section aria-label="Order preview" className="my-3 max-w-md rounded-xl border-2 border-marigold bg-card p-4">
+    <section aria-label="Order preview" className="my-3 max-w-md panel">
       <h3 className="text-lg font-bold">{preview.restaurant.name}</h3>
       <ul className="mt-2 space-y-1">
         {preview.items.map((item) => (
@@ -43,7 +43,7 @@ type AgainProps = { total: number; onAnswer: (text: string) => void };
 /** Shown when the server wants a second yes: above ₹2,000, or above the customer's usual budget. */
 export function ConfirmAgainCard({ total, onAnswer }: AgainProps) {
   return (
-    <section aria-label="Confirm once more" className="my-3 max-w-md rounded-xl border-2 border-marigold bg-marigold-soft p-4">
+    <section aria-label="Confirm once more" className="my-3 max-w-md rounded-2xl bg-sun-soft p-5">
       <p>
         Nothing is ordered yet. This one costs <strong>{rupees(total)}</strong>, so please confirm once more.
       </p>

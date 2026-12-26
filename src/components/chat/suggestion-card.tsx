@@ -7,12 +7,12 @@ export function SuggestionCard({ suggestion, onPick }: { suggestion: Suggestion;
   return (
     <section aria-label="Suggestions for right now" className="mt-8">
       <h2 className="text-xl font-bold">{suggestion.line}</h2>
-      <ul className="mt-2 divide-y divide-line border-y border-line">
+      <ul className="mt-3 divide-y divide-line rounded-2xl bg-card px-5">
         {suggestion.dishes.map((dish) => (
           <li key={dish.dish_id}>
             <button
               type="button"
-              className="flex w-full items-center justify-between gap-4 py-3 text-left hover:text-leaf"
+              className="flex w-full items-center justify-between gap-4 py-3 text-left hover:text-brand"
               onClick={() => onPick(`I'd like one ${dish.name} from ${dish.restaurant_name}.`)}
             >
               <span className="flex min-w-0 items-start gap-2">

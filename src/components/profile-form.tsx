@@ -26,11 +26,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     <form onSubmit={onSubmit} className="space-y-5">
       <ProfileFields value={profile} />
       {status && (
-        <p role="status" className={`rounded-lg px-3 py-2 ${status.ok ? "bg-leaf-soft" : "bg-chilli-soft text-chilli"}`}>
+        <p role="status" className={`rounded-lg px-3 py-2 ${status.ok ? "bg-brand-soft" : "bg-chilli-soft text-chilli"}`}>
           {status.text}
         </p>
       )}
-      <button type="submit" className="btn-primary" disabled={busy}>
+      <button type="submit" className="btn-brand" disabled={busy}>
         Save profile
       </button>
     </form>

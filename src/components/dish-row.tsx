@@ -47,7 +47,7 @@ export function DishRow({ dish, blockedReason, onCart }: Props) {
         {dish.allergens.length > 0 && <p className="text-sm text-muted">Contains {dish.allergens.map(label).join(", ")}</p>}
         {blockedReason && <p className="mt-1 text-sm text-chilli">{blockedReason}</p>}
         {note && (
-          <p role="status" className={`mt-1 text-sm ${note.ok ? "text-leaf" : "text-chilli"}`}>
+          <p role="status" className={`mt-1 text-sm ${note.ok ? "text-ok" : "text-chilli"}`}>
             {note.text}
           </p>
         )}

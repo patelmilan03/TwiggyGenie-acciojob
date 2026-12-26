@@ -1,10 +1,10 @@
 import { describe, type ToolRun } from "./tool-result";
 
-const DOT = { running: "bg-marigold working-dot", done: "bg-leaf", refused: "bg-chilli" } as const;
+const DOT = { running: "bg-sun working-dot", done: "bg-ok", refused: "bg-chilli" } as const;
 
 export function ToolTrace({ runs }: { runs: ToolRun[] }) {
   return (
-    <ol className="my-2 space-y-1 border-l-2 border-line pl-3 text-sm" aria-label="Steps Genie took">
+    <ol className="my-3 space-y-0.5" aria-label="Steps Genie took">
       {runs.map((run) => (
         <li key={run.id}>
           <details>
@@ -13,7 +13,7 @@ export function ToolTrace({ runs }: { runs: ToolRun[] }) {
               <span className="min-w-0">{describe(run)}</span>
               <code className="ml-auto hidden shrink-0 text-xs sm:inline">{run.name}</code>
             </summary>
-            <pre className="my-1 max-h-56 overflow-auto rounded-lg bg-ink p-3 text-xs leading-relaxed text-paper">
+            <pre className="my-1 max-h-56 overflow-auto rounded-xl bg-ink p-3 text-xs leading-relaxed text-paper">
               {JSON.stringify({ input: run.input, output: run.refusal ?? run.data }, null, 2)}
             </pre>
           </details>

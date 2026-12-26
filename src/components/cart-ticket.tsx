@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
 import { rupees } from "@/components/format";
+import { Tiffin } from "@/components/tiffin";
 import type { Cart } from "@/lib/contracts";
 
 type Props = { cart: Cart | null; busy?: boolean; onChange: (cart: Cart) => void; onCheckout?: () => void };
@@ -25,22 +26,41 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
   }
 
   const locked = busy || saving;
+  const filled = cart && cart.items.length > 0;
   return (
-    <section aria-label="Your cart" className="ticket rounded-t-xl px-5 pt-5">
-      <h2 className="text-xl font-bold">Your cart</h2>
-      {!cart || cart.items.length === 0 ? (
-        <p className="mt-2 text-muted">Nothing here yet. Tell Genie what you&apos;re craving, or pick a dish from a menu.</p>
-      ) : (
-        <>
-          <p className="mt-0.5 text-muted">from {cart.restaurant?.name}</p>
-          <ul className="mt-4 divide-y divide-dashed divide-line border-y border-dashed border-line">
+    <section aria-label="Your cart">
+      <Tiffin
+        title={filled ? (cart.restaurant?.name ?? "Your cart") : "Your cart"}
+        note={filled && cart.eta_minutes !== null && `About ${cart.eta_minutes} minutes away`}
+        base={
+          filled && (
+            <>
+              <p className="flex items-baseline justify-between font-semibold">
+                <span>Total</span>
+                <span className="font-display text-3xl leading-none font-bold tabular-nums">{rupees(cart.total)}</span>
+              </p>
+              {cart.budget !== null && (
+                <p className="mt-1 text-sm">
+                  {cart.total > cart.budget
+                    ? `${rupees(cart.total - cart.budget)} over your ${rupees(cart.budget)} budget`
+                    : `${rupees(cart.budget - cart.total)} left in your ${rupees(cart.budget)} budget`}
+                </p>
+              )}
+            </>
+          )
+        }
+      >
+        {!filled ? (
+          <p className="tiffin-tier mt-1 rounded-b-3xl py-6 text-center text-muted">Empty for now. Tell Genie what you&apos;re craving, or pick a dish from a menu.</p>
+        ) : (
+          <ul>
             {cart.items.map((item) => (
-              <li key={item.dish_id} className="py-3">
-                <div className="flex justify-between gap-3">
-                  <span className="font-medium">{item.name}</span>
+              <li key={item.dish_id} className="tiffin-tier mt-1">
+                <div className="flex justify-between gap-3 text-lg leading-snug font-semibold">
+                  <span>{item.name}</span>
                   <span className="tabular-nums">{rupees(item.line_total)}</span>
                 </div>
-                <div className="mt-1 flex items-center gap-1">
+                <div className="mt-1.5 flex items-center gap-1">
                   <Step label={`One less ${item.name}`} disabled={locked} onClick={() => setQuantity(item.dish_id, item.quantity - 1)}>
                     −
                   </Step>
@@ -52,7 +72,7 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
                     type="button"
                     disabled={locked}
                     onClick={() => setQuantity(item.dish_id, 0)}
-                    className="ml-auto min-h-10 px-2 text-sm text-muted underline underline-offset-4 hover:text-chilli"
+                    className="ml-auto min-h-10 px-2 text-sm text-ink underline underline-offset-4 hover:text-chilli"
                   >
                     Remove
                   </button>
@@ -60,28 +80,21 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
               </li>
             ))}
           </ul>
-          <p className="mt-4 flex justify-between text-xl font-bold">
-            <span>Total</span>
-            <span className="tabular-nums">{rupees(cart.total)}</span>
+        )}
+      </Tiffin>
+      {filled &&
+        cart.warnings.map((warning) => (
+          <p key={warning} className="mt-3 rounded-xl bg-sun-soft px-4 py-2 text-sm">
+            {warning}
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {cart.eta_minutes !== null && `Arrives in about ${cart.eta_minutes} minutes. `}
-            {cart.budget !== null && `Your budget is ${rupees(cart.budget)}.`}
-          </p>
-          {cart.warnings.map((warning) => (
-            <p key={warning} className="mt-2 rounded-lg bg-marigold-soft px-3 py-2 text-sm">
-              {warning}
-            </p>
-          ))}
-          {onCheckout && (
-            <button type="button" className="btn-primary mt-4 w-full" disabled={locked} onClick={onCheckout}>
-              Review order
-            </button>
-          )}
-        </>
+        ))}
+      {filled && onCheckout && (
+        <button type="button" className="btn-brand mt-3 w-full" disabled={locked} onClick={onCheckout}>
+          Review order
+        </button>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-chilli">
+        <p role="alert" className="mt-3 rounded-xl bg-chilli-soft px-4 py-2 text-sm text-chilli">
           {error}
         </p>
       )}
@@ -94,7 +107,7 @@ function Step({ label, ...props }: { label: string } & React.ComponentProps<"but
     <button
       type="button"
       aria-label={label}
-      className="grid size-10 place-items-center rounded-lg border border-line text-lg hover:border-leaf disabled:opacity-50"
+      className="grid size-10 place-items-center rounded-lg border border-rim bg-card text-lg hover:border-brand disabled:opacity-50"
       {...props}
     />
   );

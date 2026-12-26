@@ -1,7 +1,7 @@
 import { label } from "@/components/format";
 import { ALLERGENS, CITIES, type Diet, DIETS } from "@/lib/domain";
 
-const DIET_TEXT: Record<Diet, string> = {
+export const DIET_TEXT: Record<Diet, string> = {
   veg: "Vegetarian",
   jain: "Jain",
   eggetarian: "Eggetarian",
@@ -71,8 +71,8 @@ export function AllergenChoices({ value = [], hint }: { value?: string[]; hint: 
 
 function Choice({ children, ...input }: React.ComponentProps<"input">) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3 has-checked:border-leaf has-checked:bg-leaf-soft">
-      <input className="size-4 accent-leaf" {...input} />
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-rim bg-card px-4 has-checked:border-brand has-checked:bg-brand-soft">
+      <input className="size-4 accent-brand" {...input} />
       {children}
     </label>
   );

@@ -44,7 +44,7 @@ export function ConnectAssistant() {
       ) : (
         <div className="mt-4 space-y-3">
           <p>Copy this now. Anyone who has it can order as you.</p>
-          <pre className="overflow-x-auto rounded-lg bg-ink p-4 text-sm text-paper">{config}</pre>
+          <pre className="overflow-x-auto rounded-xl bg-ink p-4 text-sm text-paper">{config}</pre>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-quiet" onClick={() => void copy(config, "Configuration")}>
               Copy configuration

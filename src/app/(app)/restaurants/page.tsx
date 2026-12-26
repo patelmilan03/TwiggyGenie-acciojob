@@ -32,9 +32,9 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="text-4xl font-extrabold tracking-tight">Restaurants in {user.city}</h1>
-      <form className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
-        <label>
+      <h1 className="page-title">Restaurants in {user.city}</h1>
+      <form className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
+        <label className="max-sm:col-span-2">
           <span className="sr-only">Dish, cuisine or restaurant</span>
           <input name="query" className="field" placeholder="Dish, cuisine or restaurant" defaultValue={search.query} />
         </label>
@@ -51,7 +51,7 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
             </select>
           </label>
         ))}
-        <button type="submit" className="btn-primary">
+        <button type="submit" className="btn-brand">
           Search
         </button>
       </form>
@@ -62,10 +62,10 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
 
 function Everything({ restaurants }: { restaurants: Awaited<ReturnType<typeof listRestaurants>> }) {
   return (
-    <ul className="mt-6 divide-y divide-line border-y border-line">
+    <ul className="mt-6 divide-y divide-line rounded-2xl bg-card px-5">
       {restaurants.map((restaurant) => (
         <li key={restaurant.id}>
-          <Link href={`/restaurants/${restaurant.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-leaf">
+          <Link href={`/restaurants/${restaurant.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-brand">
             <span>
               <span className={`block font-display text-xl font-bold ${restaurant.isOpen ? "" : "text-muted"}`}>{restaurant.name}</span>
               <span className="text-muted">{restaurant.cuisine}</span>
@@ -76,7 +76,7 @@ function Everything({ restaurants }: { restaurants: Awaited<ReturnType<typeof li
                 <span className="sr-only">Rated </span>
                 {restaurant.rating}
               </span>
-              <span className={`text-sm ${restaurant.isOpen ? "text-leaf" : "text-chilli"}`}>{restaurant.isOpen ? "Open" : "Closed"}</span>
+              <span className={`text-sm ${restaurant.isOpen ? "text-ok" : "text-chilli"}`}>{restaurant.isOpen ? "Open" : "Closed"}</span>
             </span>
           </Link>
         </li>
@@ -90,21 +90,21 @@ function Results({ result }: { result: Awaited<ReturnType<typeof searchRestauran
     <div className="mt-6">
       <p className="text-muted">
         {result.no_match_reason ? `${result.no_match_reason}.` : `Best ${result.restaurants.length} of ${result.total_restaurants} matching restaurants, with dishes that fit your profile.`}{" "}
-        <Link href="/restaurants" className="font-semibold text-leaf underline underline-offset-4">
+        <Link href="/restaurants" className="font-semibold text-brand underline underline-offset-4">
           Clear search
         </Link>
       </p>
       {result.restaurants.map((restaurant) => (
         <section key={restaurant.restaurant_id} className="mt-8">
           <h2 className="text-2xl font-bold">
-            <Link href={`/restaurants/${restaurant.restaurant_id}`} className="hover:text-leaf">
+            <Link href={`/restaurants/${restaurant.restaurant_id}`} className="hover:text-brand">
               {restaurant.name}
             </Link>
           </h2>
           <p className="text-muted">
             {restaurant.cuisine}, rated {restaurant.rating}, {restaurant.matching_dishes} matching {restaurant.matching_dishes === 1 ? "dish" : "dishes"}
           </p>
-          <ul className="divide-y divide-line">
+          <ul className="mt-3 divide-y divide-line rounded-2xl bg-card px-5">
             {restaurant.dishes.map((dish) => (
               <DishRow key={dish.dish_id} dish={dish} />
             ))}
@@ -114,7 +114,7 @@ function Results({ result }: { result: Awaited<ReturnType<typeof searchRestauran
       {result.alternatives.length > 0 && (
         <section className="mt-8">
           <h2 className="text-2xl font-bold">You could try</h2>
-          <ul className="divide-y divide-line">
+          <ul className="mt-3 divide-y divide-line rounded-2xl bg-card px-5">
             {result.alternatives.map((dish) => (
               <DishRow key={dish.dish_id} dish={dish} />
             ))}

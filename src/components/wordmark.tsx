@@ -1,15 +1,16 @@
 import Link from "next/link";
 
-export function Wordmark({ href = "/" }: { href?: string }) {
+/** A tiffin with a lamp's spark. The colour of the name comes from where it is placed. */
+export function Wordmark({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} className="flex min-h-11 items-center gap-2 font-display text-xl font-extrabold tracking-tight">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect width="32" height="32" rx="9" fill="#0b6b43" />
-        <path d="M16 25V13" stroke="#ffb31a" strokeWidth="3" strokeLinecap="round" />
-        <path d="M16 15c0-5 3-8 8-8 0 5-3 8-8 8Z" fill="#ffb31a" />
-        <path d="M16 20c0-4-3-7-8-7 0 4 3 7 8 7Z" fill="#fff" />
+    <Link href={href} aria-label="Twiggy Genie" className="flex min-h-11 w-fit items-center gap-2.5 font-display text-2xl leading-none font-bold">
+      <svg viewBox="0 0 32 32" className="size-9 shrink-0" aria-hidden>
+        <path d="M11 9V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v2" fill="none" stroke="#8fa1bb" strokeWidth="2.4" />
+        <path d="M5 13a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2H5Z" fill="#dfe6ee" />
+        <rect x="5" y="16" width="22" height="5.5" rx="1.5" fill="#dfe6ee" />
+        <path d="M5 22.5h22V25a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z" fill="#ffb400" />
       </svg>
-      Twiggy Genie
+      <span className={compact ? "max-lg:sr-only" : ""}>Twiggy Genie</span>
     </Link>
   );
 }

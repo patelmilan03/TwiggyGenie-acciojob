@@ -58,11 +58,11 @@ export function AuthForm({ mode, demo }: Props) {
         </label>
         {mode === "signup" && <ProfileFields />}
         {error && (
-          <p role="alert" className="rounded-lg bg-chilli-soft px-3 py-2 text-chilli">
+          <p role="alert" className="rounded-xl bg-chilli-soft px-3 py-2 text-chilli">
             {error}
           </p>
         )}
-        <button type="submit" className="btn-primary w-full" disabled={busy}>
+        <button type="submit" className="btn-brand w-full" disabled={busy}>
           {mode === "login" ? "Log in" : "Create account"}
         </button>
       </form>

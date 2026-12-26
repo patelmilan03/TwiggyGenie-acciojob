@@ -13,7 +13,7 @@ export default async function OrdersPage() {
   const orders = await listOrders(user.id);
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8">
-      <h1 className="text-4xl font-extrabold tracking-tight">Your orders</h1>
+      <h1 className="page-title">Your orders</h1>
       {orders.length === 0 ? (
         <div className="mt-6 space-y-4">
           <p className="text-muted">You haven&apos;t ordered yet.</p>
@@ -22,10 +22,10 @@ export default async function OrdersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="mt-6 divide-y divide-line border-y border-line">
+        <ul className="mt-6 divide-y divide-line rounded-2xl bg-card px-5">
           {orders.map((order) => (
             <li key={order.order_id}>
-              <Link href={`/orders/${order.order_id}`} className="flex justify-between gap-4 py-4 hover:text-leaf">
+              <Link href={`/orders/${order.order_id}`} className="flex justify-between gap-4 py-4 hover:text-brand">
                 <span className="min-w-0">
                   <span className="block font-display text-xl font-bold">{order.restaurant.name}</span>
                   <span className="block text-muted">{order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}</span>
