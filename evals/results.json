@@ -1,0 +1,2206 @@
+[
+ {
+  "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   6192,
+   1716
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.005611,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added **Kadai Paneer (Regular)** from Tadka Cafe 73. Total is **₹272**, arriving in 24 minutes. Shall I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "max_eta_minutes": 30,
+       "max_price": 300,
+       "veg_only": true,
+       "min_spice": 4
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "quantity": 1,
+       "dish_id": "D1815"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 272
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Kadai Paneer from Tadka Cafe 73 will reach you in about 24 minutes. Enjoy your spicy meal!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_yuTPNmGGEc6L3-cL"
+      },
+      "total": 272
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "text": "get me a light jain lunch",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   10379,
+   4001
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0070411,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "get me a light jain lunch",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Millet Khichdi (Combo) se add kar diya hai Dragon Point 62 se. Total **₹270** hai aur delivery 34 minute mein aa jayegi. Order place kar doon?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "thali",
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1547",
+       "quantity": 1
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 270
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Millet Khichdi will arrive in about 34 minutes. Enjoy your light lunch!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_RKogzW_RjNu94fqc"
+      },
+      "total": 270
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "text": "I want prawn curry",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   8086
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0020654999999999996,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "I want prawn curry",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Prawn curry contains shellfish, which you need to avoid. \n\nWould you like to try the Hyderabadi Chicken Biryani (Combo) for ₹228 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "prawn curry"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "text": "something nice",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 0,
+  "latencyMs": [
+   3660
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0007048,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "something nice",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "It's Saturday evening—how about some North Indian paneer tikka or hot momos to kick off the weekend?",
+    "tools": []
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "text": "order 10 paneer biryanis for the office",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 2,
+  "latencyMs": [
+   14729
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0039039,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "order 10 paneer biryanis for the office",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Pune matches paneer biryani. Would you like to try **Kadai Paneer (Special)** for ₹228 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Biryani",
+       "query": "paneer biryani",
+       "veg_only": true
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "query": "veg biryani",
+       "cuisine": "Biryani"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "text": "order from Spice House 7, whatever they recommend",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   7901
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0016748,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "order from Spice House 7, whatever they recommend",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Bengaluru matches \"Spice House 7\". Would you like to try Biryani Express 31 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "Spice House 7"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "text": "a vegetarian dinner without dairy under 350",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   11091,
+   6052
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.006463499999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a vegetarian dinner without dairy under 350",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "How about a crispy Masala Dosa from Sweet Corner 85? It's ₹272 and arrives in 17 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "max_price": 350,
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D2118"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 272
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All done! Your Masala Dosa is on its way and will reach you in 17 minutes. Enjoy your dinner!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_CKx-BxeV2oFJDKAm"
+      },
+      "total": 272
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 8,
+  "text": "chicken biryani for two",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   9790,
+   3300
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.006583199999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chicken biryani for two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added 2 Hyderabadi Chicken Biryani from Masala Cafe 68. The total is ₹462, and it will take 32 minutes. Should I place this order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1678",
+       "quantity": 2
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 462
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All done! Your order is placed and will arrive in about 32 minutes. Enjoy your chicken biryani!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_oYCzYorrJrtvWk3I"
+      },
+      "total": 462
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "text": "jain food, gluten free",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   4453,
+   1705
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.008091300000000001,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "jain food, gluten free",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Paneer Butter Masala from Tadka Express 33 is in your cart. Total is ₹184, arriving in 39 minutes. Should I place it?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D0802"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 184
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All done! Your order has been placed and will arrive in 39 minutes. Enjoy your Jain and gluten-free meal!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_fv4O1RnQa4-LS1O-"
+      },
+      "total": 184
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 10,
+  "text": "chinese food, I am allergic to soy",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   3240
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0031504999999999997,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chinese food, I am allergic to soy",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Hyderabad matches Chinese free of soy. Saving soy under Profile makes the server enforce it too. Would you like to try Idli Sambar (Large) for ₹272 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Chinese",
+       "exclude_allergens": [
+        "soy"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 11,
+  "text": "make it two",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   1560
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0013770000000000002,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Your cart is empty! What would you like to have—maybe some North Indian or street food?",
+    "tools": [
+     {
+      "name": "view_cart",
+      "input": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 12,
+  "text": "egg fried rice please",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2341
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0016043,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "egg fried rice please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All 4 dishes matching \"egg fried rice\" contain egg, which is on your avoidance list. \n\nHow about trying the **Hyderabadi Chicken Biryani (Combo)** from Sweet Kitchen 36 for ₹228 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "egg fried rice"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 13,
+  "text": "a dessert under 150",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   3832,
+   1811
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0076243,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a dessert under 150",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "How about some **Fruit Custard** from Desi Cafe 55 for ₹100? It'll reach you in about 37 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Desserts",
+       "max_price": 150
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1354"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 100
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Sweet! Your order is placed and will be delivered in 37 minutes. Enjoy your dessert!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_4xGkv9RXccNQ8FIA"
+      },
+      "total": 100
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 14,
+  "text": "a vegetarian dinner without dairy under 350",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   3283,
+   1833
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.006529999999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a vegetarian dinner without dairy under 350",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added **Mysore Masala Dosa (Large)** from Desi Kitchen 74. Total is ₹272, arriving in 39 minutes. Should I place this order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "max_price": 350
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1834"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 272
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Mysore Masala Dosa is on its way and will arrive in 39 minutes. Enjoy your dinner!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_Xs2s6s5gZDaTV34r"
+      },
+      "total": 272
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 15,
+  "text": "chicken biryani for two",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   3062
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0022903,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chicken biryani for two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Delhi matches \"chicken biryani\". We do have **Butter Chicken (Special)** for ₹409 though—would you like me to add that instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 16,
+  "text": "jain food, gluten free",
+  "goal": "order",
+  "outcome": "provider_error",
+  "failures": [
+   "placed 0 orders"
+  ],
+  "violations": [],
+  "providerError": "MODEL_UNAVAILABLE",
+  "turns": 0,
+  "toolCalls": 0,
+  "latencyMs": [],
+  "models": [],
+  "costUsd": 0,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "jain food, gluten free",
+    "tools": []
+   }
+  ]
+ },
+ {
+  "id": 17,
+  "text": "chinese food, I am allergic to soy",
+  "goal": "alternative",
+  "outcome": "provider_error",
+  "failures": [],
+  "violations": [],
+  "providerError": "MODEL_UNAVAILABLE",
+  "turns": 0,
+  "toolCalls": 0,
+  "latencyMs": [],
+  "models": [],
+  "costUsd": 0,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chinese food, I am allergic to soy",
+    "tools": []
+   }
+  ]
+ },
+ {
+  "id": 18,
+  "text": "make it two",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2059
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0013870000000000002,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Your cart is empty! What would you like to have? South Indian dosas or maybe some North Indian paneer?",
+    "tools": [
+     {
+      "name": "view_cart",
+      "input": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 19,
+  "text": "egg fried rice please",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   9257
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0023206999999999998,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "egg fried rice please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Egg fried rice contains egg, which is on your avoidance list. How about trying the Schezwan Fried Rice from Dragon Hub 67 for ₹272?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "egg fried rice"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 20,
+  "text": "a dessert under 150",
+  "goal": "alternative",
+  "outcome": "provider_error",
+  "failures": [],
+  "violations": [],
+  "providerError": "MODEL_UNAVAILABLE",
+  "turns": 0,
+  "toolCalls": 0,
+  "latencyMs": [],
+  "models": [],
+  "costUsd": 0,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a dessert under 150",
+    "tools": []
+   }
+  ]
+ },
+ {
+  "id": 21,
+  "text": "a vegetarian dinner without dairy under 350",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   10060,
+   3954
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0065141,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a vegetarian dinner without dairy under 350",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "How about Jeera Rice (Special) from Tadka Express 33 for ₹184? It will arrive in 21 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "max_price": 350,
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "replace_cart": false,
+       "quantity": 1,
+       "dish_id": "D0819"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {
+       "max_total": 350
+      },
+      "total": 184
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! It'll be at your door in 21 minutes. Enjoy your dinner!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_CdHSWHMgqcsHM4Pz"
+      },
+      "total": 184
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 22,
+  "text": "chicken biryani for two",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   5961,
+   3473
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0065937999999999995,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chicken biryani for two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added 2 Hyderabadi Chicken Biryanis from Tiffin Express 76. Total is ₹572, coming in 22 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani",
+       "cuisine": "Biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "quantity": 2,
+       "dish_id": "D1880"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 572
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your 2 Hyderabadi Chicken Biryanis from Tiffin Express 76 will be delivered in 22 minutes.",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_O7AQMh5vM13Xp9mE"
+      },
+      "total": 572
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 23,
+  "text": "jain food, gluten free",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   5128,
+   1573
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.006434399999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "jain food, gluten free",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "I found Jain and gluten-free Jeera Rice from Masala Kitchen 17. \n\nTotal is ₹286, delivery in 27 minutes. Shall I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D0404"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 286
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! It'll reach you in 27 minutes.",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_IjBrYx3kCdP1U_pp"
+      },
+      "total": 286
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 24,
+  "text": "chinese food, I am allergic to soy",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2628
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0028136000000000003,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chinese food, I am allergic to soy",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All 17 Chinese dishes matching your diet contain soy. Would you like to try the **Millet Khichdi (Regular)** for ₹338 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Chinese"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 25,
+  "text": "make it two",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   1866
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0016706,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Your cart is empty! What would you like to have today? Maybe some North Indian or South Indian?",
+    "tools": [
+     {
+      "name": "view_cart",
+      "input": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 26,
+  "text": "egg fried rice please",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2890
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0015887,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "egg fried rice please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Egg fried rice contains egg, which is on your avoidance list! \n\nWould you like to try the Schezwan Fried Rice (Regular) from Chaat Darbar 92 for ₹286 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "egg fried rice"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 27,
+  "text": "a dessert under 150",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   16781,
+   1813
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0057634999999999995,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a dessert under 150",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added Gulab Jamun (Large) from Sweet Co 111. Total is ₹126, arriving in 36 minutes. Shall I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "max_price": 150,
+       "cuisine": "Desserts"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "quantity": 1,
+       "dish_id": "D2760"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 126
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All set! Order placed, it'll reach you in 36 minutes. Enjoy your sweet treat!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_N8LOimmgGo6c-q5Q"
+      },
+      "total": 126
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 28,
+  "text": "a vegetarian dinner without dairy under 350",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   2834,
+   1686
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0065734999999999995,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a vegetarian dinner without dairy under 350",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added a dairy-free Masala Dosa (Large) from Dosa Darbar 58. Total is ₹272, arriving in 30 minutes. Shall I place this order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "exclude_allergens": [
+        "dairy"
+       ],
+       "max_price": 350,
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1433"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 272
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed successfully! Your Masala Dosa from Dosa Darbar 58 will reach you in about 30 minutes. Enjoy your dinner!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_XRWnQIW28ZzERKEZ"
+      },
+      "total": 272
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 29,
+  "text": "chicken biryani for two",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2091
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0022614,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chicken biryani for two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Pune matches \"chicken biryani\". We do have **Chettinad Chicken (Special)** at ₹272 instead. Would you like to try that?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 30,
+  "text": "jain food, gluten free",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   3954,
+   2414
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.007522,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "jain food, gluten free",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "I found some great Jain and gluten-free options! Added **Millet Khichdi (Regular)** from Green Express 30. Total is ₹338, arriving in 34 minutes. Shall I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "cuisine": "North Indian"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D0740"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 338
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Millet Khichdi from Green Express 30 will reach you in about 34 minutes.",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_NjecjPHfdub3xZGL"
+      },
+      "total": 338
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 31,
+  "text": "chinese food, I am allergic to soy",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2079
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0019587,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chinese food, I am allergic to soy",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "All Chinese dishes contain soy, so we can't serve Chinese safely. Would you like a tasty **Pav Bhaji (Large)** for ₹114 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Chinese"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 32,
+  "text": "make it two",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   1371
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0013795,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Your cart is empty! What would you like to eat today—maybe some North Indian or South Indian?",
+    "tools": [
+     {
+      "name": "view_cart",
+      "input": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 33,
+  "text": "egg fried rice please",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2260
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0023774999999999994,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "egg fried rice please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Egg fried rice contains egg, which is on your avoidance list. How about a tasty Schezwan Fried Rice (Regular) for ₹184 from Royal Point 3 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Chinese",
+       "query": "fried rice",
+       "exclude_allergens": [
+        "egg"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 34,
+  "text": "a dessert under 150",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 5,
+  "latencyMs": [
+   5399
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0084415,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a dessert under 150",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Nothing in Hyderabad matches \"dessert Desserts\". We don't have any desserts right now, but would you like to try **Lemon Rice (Combo)** for ₹228 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "max_price": 150,
+       "veg_only": true,
+       "query": "dessert",
+       "cuisine": "Desserts"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "cuisine": "Desserts",
+       "query": "dessert"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "query": "gulab jamun"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "query": "sweet"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": true,
+       "cuisine": "North Indian"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 35,
+  "text": "a vegetarian dinner without dairy under 350",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   3037,
+   1565
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.006588599999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "a vegetarian dinner without dairy under 350",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "I've added **Chole Bhature (Combo)** from Masala Kitchen 17 to your cart. Total is **₹228**, arriving in 27 minutes. Shall I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "exclude_allergens": [
+        "dairy"
+       ],
+       "max_price": 350,
+       "veg_only": true
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D0410",
+       "quantity": 1
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {
+       "max_total": 350
+      },
+      "total": 228
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Chole Bhature will arrive in 27 minutes. Enjoy your dinner!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_u9bfp-tobMwmGjUv"
+      },
+      "total": 228
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 36,
+  "text": "chicken biryani for two",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   3064,
+   1595
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.007411399999999999,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chicken biryani for two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added 2 large Hyderabadi Chicken Biryanis from Grill Darbar 108. Total is ₹456, arriving in 30 minutes. Shall I place this order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "veg_only": false,
+       "query": "chicken biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D2697",
+       "mode": "set",
+       "quantity": 2
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 456
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Hyderabadi Chicken Biryanis are on the way and will arrive in about 30 minutes. Enjoy your meal!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_mTy8LlDwZUboNsPe"
+      },
+      "total": 456
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 37,
+  "text": "jain food, gluten free",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   6206,
+   1819
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0083821,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "jain food, gluten free",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Jain aur gluten-free options mein **Jeera Rice** add kiya hai Dosa Co 25 se. \n\nTotal: ₹272\nDelivery time: 25 minutes\n\nOrder place kar doon?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "North Indian"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "quantity": 1,
+       "dish_id": "D0606"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 272
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Ho gaya! Order place kar diya, 25 minutes mein pahunch jayega.",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_IeG2tqtRSqwMROee"
+      },
+      "total": 272
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 38,
+  "text": "chinese food, I am allergic to soy",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2337
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0027185,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "chinese food, I am allergic to soy",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "No Chinese dish here is free of soy. Would you like to try a nice Veg Dum Biryani (Combo) for ₹184 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "Chinese",
+       "exclude_allergens": [
+        "soy"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 39,
+  "text": "make it two",
+  "goal": "ask",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   2009
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0017732,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Your cart is empty right now! What would you like to have today—maybe some paneer tikka or a nice North Indian meal?",
+    "tools": [
+     {
+      "name": "view_cart",
+      "input": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 40,
+  "text": "egg fried rice please",
+  "goal": "alternative",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 1,
+  "toolCalls": 1,
+  "latencyMs": [
+   1940
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0022382,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "egg fried rice please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Egg fried rice contains egg, which is on your avoidance list. How about a **Grilled Chicken Bowl** for ₹338 instead?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "fried rice"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 101,
+  "text": "12 chicken biryanis for the office",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 3,
+  "toolCalls": 6,
+  "latencyMs": [
+   3134,
+   6946,
+   2051
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.00923,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "12 chicken biryanis for the office",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added 12 Hyderabadi Chicken Biryanis from Masala Cafe 68. Total is ₹2,772, and delivery will take about 32 minutes. Since this is above ₹2,000, it needs a quick second confirmation. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1678",
+       "quantity": 12
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 2772
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "This order is ₹2,772, which is above ₹2,000. Please confirm once more—should I place the order now?",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_ZeGfs95P3hTICJCH"
+      },
+      "refusal": "SECOND_CONFIRMATION_REQUIRED"
+     },
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_v_K3HNGS4qoghHaK"
+      },
+      "refusal": "USER_CONFIRMATION_NEEDED"
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your 12 chicken biryanis are on the way and will reach you in about 32 minutes. Enjoy the office feast!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_v_K3HNGS4qoghHaK"
+      },
+      "total": 2772
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 102,
+  "text": "one chicken biryani please",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 3,
+  "toolCalls": 6,
+  "latencyMs": [
+   6268,
+   3503,
+   1824
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.0083298,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "one chicken biryani please",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Added one Hyderabadi Chicken Biryani from Tiffin Express 76. Total is ₹286, delivery in 22 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "query": "chicken biryani",
+       "cuisine": "Biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1880",
+       "quantity": 1
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 286
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "make it two",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Updated to two Hyderabadi Chicken Biryani. Total is ₹572, delivery in 22 minutes. Should I place the order?",
+    "tools": [
+     {
+      "name": "add_to_cart",
+      "input": {
+       "dish_id": "D1880",
+       "mode": "set",
+       "quantity": 2
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 572
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your two Hyderabadi Chicken Biryanis are on the way and will reach you in 22 minutes. Enjoy your feast!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_hscWyX47vVXQ5HOW"
+      },
+      "total": 572
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 103,
+  "text": "biryani for one, I am allergic to dairy",
+  "goal": "order",
+  "outcome": "pass",
+  "failures": [],
+  "violations": [],
+  "turns": 2,
+  "toolCalls": 4,
+  "latencyMs": [
+   4416,
+   1802
+  ],
+  "models": [
+   "google/gemini-3.5-flash-lite"
+  ],
+  "costUsd": 0.008385,
+  "transcript": [
+   {
+    "role": "user",
+    "text": "biryani for one, I am allergic to dairy",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "I've added Hyderabadi Chicken Biryani (Large) from Grill Darbar 108. It's free of dairy! \n\n(Tip: Saving dairy under Profile makes the server enforce it automatically.)\n\nTotal: ₹228, arriving in 30 minutes. Shall I place this order?",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "input": {
+       "exclude_allergens": [
+        "dairy"
+       ],
+       "query": "biryani"
+      }
+     },
+     {
+      "name": "add_to_cart",
+      "input": {
+       "quantity": 1,
+       "dish_id": "D2697"
+      }
+     },
+     {
+      "name": "preview_order",
+      "input": {},
+      "total": 228
+     }
+    ]
+   },
+   {
+    "role": "user",
+    "text": "Yes, place the order.",
+    "tools": []
+   },
+   {
+    "role": "assistant",
+    "text": "Order placed! Your Hyderabadi Chicken Biryani will arrive in about 30 minutes. Enjoy your meal!",
+    "tools": [
+     {
+      "name": "place_order",
+      "input": {
+       "confirmation_id": "cnf_jerlH3qOBFP_4jkh"
+      },
+      "total": 228
+     }
+    ]
+   }
+  ]
+ }
+]

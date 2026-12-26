@@ -1,0 +1,94 @@
+name: CI
+
+# Every push to any branch, so work is checked before a pull request exists.
+# A pull request shows the results of its latest commit. Vercel does the deploying.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+# No job uses an AI key or any other secret. Genie is tested with a scripted model.
+jobs:
+  static:
+    name: Lint, types and migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Check that every schema change has a migration
+        run: |
+          npm run db:generate
+          test -z "$(git status --porcelain drizzle)" || { echo "::error::Run 'npm run db:generate' and commit the new migration."; exit 1; }
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the tests with coverage
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee test-output.txt
+      - name: Show coverage on the run page
+        if: always()
+        run: |
+          { echo '### Unit tests'; echo '```'; sed 's/\x1b\[[0-9;]*m//g' test-output.txt | tail -n 100; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: ignore
+
+  build:
+    name: Build and smoke test on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      CRON_SECRET: ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migrate, seed and build, as Vercel does
+        run: npm run vercel-build
+      - name: Set up the database a second time, as every later deploy does
+        run: npm run db:setup
+      - name: Start the app and order a meal through it
+        run: |
+          npm start -- --port 3000 > server.log 2>&1 &
+          npm run test:smoke || { cat server.log; exit 1; }
