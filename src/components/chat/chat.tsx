@@ -11,7 +11,7 @@ import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
 import type { Cart } from "@/lib/contracts";
 import { Message } from "./message";
-import { OwnKeyPanel } from "./own-key-panel";
+import { OwnKeyDialog, OwnKeyNote } from "./own-key-panel";
 import { readTab, writeTab } from "./storage";
 import { toolRuns } from "./tool-result";
 
@@ -31,6 +31,7 @@ export default function Chat({ userId, name }: { userId: string; name: string })
   const [initialMessages] = useState(() => readTab<GenieMessage[]>(chatKey) ?? []);
   const [transport] = useState(() => new DefaultChatTransport<GenieMessage>({ api: "/api/chat" }));
   const end = useRef<HTMLDivElement>(null);
+  const keyDialog = useRef<HTMLDialogElement>(null);
   const cartSheet = useRef<HTMLDialogElement>(null);
 
   const { messages, sendMessage, regenerate, setMessages, status, error, stop, clearError } = useChat<GenieMessage>({
@@ -56,13 +57,13 @@ export default function Chat({ userId, name }: { userId: string; name: string })
     end.current?.scrollIntoView({ block: "end" });
   }, [messages, status]);
 
-  const requestOptions = { body: ownKey ? { ownKey } : {} };
+  const optionsFor = (key: OwnKey | null) => ({ body: key ? { ownKey: key } : {} });
 
   function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || working) return;
     clearError();
-    void sendMessage({ text: trimmed }, requestOptions);
+    void sendMessage({ text: trimmed }, optionsFor(ownKey));
     setInput("");
     cartSheet.current?.close();
   }
@@ -70,6 +71,12 @@ export default function Chat({ userId, name }: { userId: string; name: string })
   function saveKey(value: OwnKey | null) {
     writeTab(OWN_KEY, value);
     setOwnKey(value);
+  }
+
+  /** A new key is most often added after a failure, so answer the waiting message with it. */
+  function addKey(value: OwnKey) {
+    saveKey(value);
+    if (needsKey) void regenerate(optionsFor(value));
   }
 
   function startOver() {
@@ -82,7 +89,9 @@ export default function Chat({ userId, name }: { userId: string; name: string })
   const ticket = (
     <CartTicket cart={cart} busy={working} onChange={setCart} onCheckout={() => send("Show me the order preview for my cart.")} />
   );
-  const keyPanel = <OwnKeyPanel value={ownKey} onChange={saveKey} highlight={needsKey} />;
+  const keyNote = (
+    <OwnKeyNote value={ownKey} highlight={needsKey} onOpen={() => keyDialog.current?.showModal()} onRemove={() => saveKey(null)} />
+  );
 
   return (
     <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -112,13 +121,13 @@ export default function Chat({ userId, name }: { userId: string; name: string })
           {problem && (
             <div role="alert" className="my-4 max-w-md space-y-3 rounded-xl bg-chilli-soft p-4">
               <p>{problem.message}</p>
-              <button type="button" className="btn-quiet" onClick={() => void regenerate(requestOptions)}>
+              <button type="button" className="btn-quiet" onClick={() => void regenerate(optionsFor(ownKey))}>
                 Try again
               </button>
             </div>
           )}
-          {needsKey && <div className="max-w-md lg:hidden">{keyPanel}</div>}
-          <div ref={end} />
+          {(needsKey || messages.length === 0) && <div className="max-w-md lg:hidden">{keyNote}</div>}
+          <div ref={end} className="scroll-mb-32" />
         </div>
 
         <div className="sticky bottom-0 -mx-4 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -171,10 +180,11 @@ export default function Chat({ userId, name }: { userId: string; name: string })
       <div className="hidden lg:block">
         <div className="sticky top-20 space-y-4 py-6">
           {ticket}
-          {keyPanel}
+          {keyNote}
         </div>
       </div>
 
+      <OwnKeyDialog ref={keyDialog} value={ownKey} onSave={addKey} />
       <dialog ref={cartSheet} aria-label="Your cart" className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-lg overflow-auto bg-transparent backdrop:bg-ink/50 lg:hidden">
         <div className="space-y-3 p-3">
           {ticket}

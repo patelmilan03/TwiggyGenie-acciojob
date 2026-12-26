@@ -29,9 +29,9 @@ const PRICES: Record<string, [number, number]> = {
   "groq/openai/gpt-oss-20b": [0.17, 0.36],
 };
 
+/** NaN when the price isn't listed above, so the report says "unknown" and never a wrong figure. */
 export function costOf({ model, inputTokens, outputTokens }: ModelCall): number {
-  const price = PRICES[model];
-  if (!price) throw new Error(`Add a price for ${model} to evals/report.ts`);
+  const price = PRICES[model] ?? [NaN, NaN];
   return (inputTokens * price[0] + outputTokens * price[1]) / 1_000_000;
 }
 
@@ -43,6 +43,7 @@ export function summarize(results: Result[], url: string): string {
   const finished = results.filter((r) => r.outcome !== "provider_error");
   const passed = finished.filter((r) => r.outcome === "pass");
   const latency = finished.flatMap((r) => r.latencyMs);
+  const cost = mean(finished.map((r) => r.costUsd));
   const goal = (name: Result["goal"]) => {
     const all = finished.filter((r) => r.goal === name);
     return share(all.filter((r) => r.outcome === "pass").length, all.length);
@@ -57,13 +58,13 @@ Run on ${new Date().toISOString().slice(0, 10)} against ${url}, ${results.length
 |---|---|
 | Task success | ${share(passed.length, finished.length)} |
 | Requests that can be met: right order placed | ${goal("order")} |
-| Requests that can't be met: no order, honest reply | ${goal("alternative")} |
+| Requests that can't be met: said so, and added nothing unasked | ${goal("alternative")} |
 | Vague requests: asked a question | ${goal("ask")} |
 | Constraint violations | ${results.reduce((n, r) => n + r.violations.length, 0)} |
 | Not finished because of model provider errors | ${results.length - finished.length} |
 | Tool calls per intent, average | ${mean(finished.map((r) => r.toolCalls)).toFixed(1)} |
 | Latency per reply | ${(percentile(latency, 0.5) / 1000).toFixed(1)} s median, ${(percentile(latency, 0.95) / 1000).toFixed(1)} s p95 |
-| Cost per intent at paid prices, average | $${mean(finished.map((r) => r.costUsd)).toFixed(4)} |
+| Cost per intent at paid prices, average | ${Number.isNaN(cost) ? "unknown" : `$${cost.toFixed(4)}`} |
 | Models used | ${[...new Set(results.flatMap((r) => r.models))].join(", ") || "none"} |
 
 Success is judged on finished intents. Provider errors are listed so they can't hide.

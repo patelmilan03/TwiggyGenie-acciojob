@@ -37,3 +37,24 @@ export function PreviewCard({ preview, active, onAnswer }: Props) {
     </section>
   );
 }
+
+type AgainProps = { total: number; onAnswer: (text: string) => void };
+
+/** Shown when the server wants a second yes: above ₹2,000, or above the customer's usual budget. */
+export function ConfirmAgainCard({ total, onAnswer }: AgainProps) {
+  return (
+    <section aria-label="Confirm once more" className="my-3 max-w-md rounded-xl border-2 border-marigold bg-marigold-soft p-4">
+      <p>
+        Nothing is ordered yet. This one costs <strong>{rupees(total)}</strong>, so please confirm once more.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="btn-primary" onClick={() => onAnswer(`Yes, I'm sure. Place it for ${rupees(total)}.`)}>
+          Yes, place it
+        </button>
+        <button type="button" className="btn-quiet" onClick={() => onAnswer("No, don't place it. Let's change the order.")}>
+          No, change it
+        </button>
+      </div>
+    </section>
+  );
+}

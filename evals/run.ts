@@ -3,6 +3,9 @@
  *
  *   npm run evals -- --url http://localhost:3000 [--ids 1,2,3] [--delay 5]
  *
+ * It uses the server's own models. To use another key, set EVAL_PROVIDER,
+ * EVAL_API_KEY and, if you like, EVAL_MODEL.
+ *
  * Each intent gets a new user and a scripted customer who answers Genie. Results
  * are judged from stored orders, tool results and the raw dataset, never from
  * what Genie says it did.
@@ -25,6 +28,8 @@ const { values: args } = parseArgs({
     out: { type: "string", default: "evals/results" },
   },
 });
+const { EVAL_PROVIDER, EVAL_API_KEY, EVAL_MODEL } = process.env;
+const ownKey = EVAL_API_KEY ? { provider: EVAL_PROVIDER, apiKey: EVAL_API_KEY, model: EVAL_MODEL } : undefined;
 const MAX_TURNS = 5;
 const base = args.url.replace(/\/$/, "");
 const pause = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
@@ -58,7 +63,7 @@ async function newUser(profile: object): Promise<string> {
 
 async function say(session: Session, text: string): Promise<GenieMessage> {
   session.messages.push({ id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text }] });
-  const transport = new DefaultChatTransport<GenieMessage>({ api: `${base}/api/chat`, headers: { Cookie: session.cookie } });
+  const transport = new DefaultChatTransport<GenieMessage>({ api: `${base}/api/chat`, headers: { Cookie: session.cookie }, body: { ownKey } });
   let failure: string | undefined;
   let reply: GenieMessage | undefined;
   try {
@@ -187,19 +192,26 @@ function broken(order: Order, profile: (typeof intents)[number]["profile"], budg
   return found;
 }
 
-const wanted = args.ids?.split(",").map(Number);
-const selected = intents.filter((intent) => !wanted || wanted.includes(intent.id));
-const results: Result[] = [];
-mkdirSync(args.out.replace(/\/[^/]*$/, "") || ".", { recursive: true });
+async function main() {
+  const wanted = args.ids?.split(",").map(Number);
+  const selected = intents.filter((intent) => !wanted || wanted.includes(intent.id));
+  const results: Result[] = [];
+  mkdirSync(args.out.replace(/\/[^/]*$/, "") || ".", { recursive: true });
 
-for (const intent of selected) {
-  const result = await runIntent(intent);
-  results.push(result);
-  const notes = [...result.failures, ...result.violations, result.providerError].filter(Boolean).join("; ");
-  console.log(`${String(intent.id).padStart(2)} ${result.outcome.padEnd(14)} ${intent.text.slice(0, 48).padEnd(48)} ${notes}`);
-  // Saved after every intent, so an interrupted run still leaves its numbers.
-  writeFileSync(`${args.out}.json`, `${JSON.stringify(results, null, 2)}\n`);
-  writeFileSync(`${args.out}.md`, summarize(results, base));
-  await pause(Number(args.delay));
+  for (const intent of selected) {
+    const result = await runIntent(intent);
+    results.push(result);
+    const notes = [...result.failures, ...result.violations, result.providerError].filter(Boolean).join("; ");
+    console.log(`${String(intent.id).padStart(2)} ${result.outcome.padEnd(14)} ${intent.text.slice(0, 48).padEnd(48)} ${notes}`);
+    // Saved after every intent, so an interrupted run still leaves its numbers.
+    writeFileSync(`${args.out}.json`, `${JSON.stringify(results, null, 2)}\n`);
+    writeFileSync(`${args.out}.md`, summarize(results, base));
+    await pause(Number(args.delay));
+  }
+  console.log(`\n${summarize(results, base)}`);
 }
-console.log(`\n${summarize(results, base)}`);
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

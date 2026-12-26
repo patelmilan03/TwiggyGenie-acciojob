@@ -1,6 +1,6 @@
 import { OrderTracker } from "@/components/order-tracker";
 import type { GenieMessage } from "@/lib/agent/run";
-import { PreviewCard } from "./preview-card";
+import { ConfirmAgainCard, PreviewCard } from "./preview-card";
 import { RichText } from "./rich-text";
 import { dataOf, type ToolRun, toToolRun } from "./tool-result";
 import { ToolTrace } from "./tool-trace";
@@ -21,12 +21,14 @@ export function Message({ message, last, working, onAnswer }: Props) {
   const runs = blocks.flatMap((block) => (block.kind === "tools" ? block.runs : []));
   const preview = runs.map((run) => dataOf(run, "preview_order")).findLast((data) => data !== undefined);
   const order = runs.map((run) => dataOf(run, "place_order")).findLast((data) => data !== undefined);
+  const askAgain = runs.findLast((run) => run.refusal?.code === "SECOND_CONFIRMATION_REQUIRED")?.refusal?.details?.total;
   const models = [...new Set(message.metadata?.calls.map((call) => call.model))];
 
   return (
     <article className="my-4 max-w-2xl" aria-label="Genie">
       {blocks.map((block, i) => (block.kind === "text" ? <RichText key={i} text={block.text} /> : <ToolTrace key={i} runs={block.runs} />))}
-      {preview && !order && !working && <PreviewCard preview={preview} active={last} onAnswer={onAnswer} />}
+      {preview && !order && askAgain === undefined && !working && <PreviewCard preview={preview} active={last} onAnswer={onAnswer} />}
+      {typeof askAgain === "number" && last && !working && <ConfirmAgainCard total={askAgain} onAnswer={onAnswer} />}
       {order && <OrderTracker initial={order} />}
       {models.length > 0 && (
         <p className="mt-1 text-xs text-muted">

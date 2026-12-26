@@ -33,7 +33,11 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
     }
   }
 
-  const place = () => run(async () => placeWith((await api<OrderPreview>("/api/orders/preview", "POST", {})).confirmation_id));
+  const overBudget = cart.budget !== null && cart.total > cart.budget;
+
+  /** The button names the total, so pressing it agrees to that amount even when it is over the budget. */
+  const place = () =>
+    run(async () => placeWith((await api<OrderPreview>("/api/orders/preview", "POST", overBudget ? { max_total: cart.total } : {})).confirmation_id));
   const placeAgain = () => run(async () => placeWith(secondId!));
 
   return (
@@ -58,7 +62,8 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
       {secondId ? (
         <div role="alert" className="space-y-3 rounded-xl border-2 border-marigold bg-marigold-soft p-4">
           <p>
-            This is a big order: <strong>{rupees(cart.total)}</strong>. Are you sure?
+            {overBudget && cart.budget !== null ? `This is ${rupees(cart.total - cart.budget)} over your usual budget.` : "This is a big order."} The total is{" "}
+            <strong>{rupees(cart.total)}</strong>. Are you sure?
           </p>
           <button type="button" className="btn-primary w-full" disabled={busy} onClick={() => void placeAgain()}>
             Yes, place it for {rupees(cart.total)}

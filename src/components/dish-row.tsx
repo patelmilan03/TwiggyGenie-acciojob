@@ -21,8 +21,12 @@ export function DishRow({ dish, blockedReason, onCart }: Props) {
       setNote({ ok: true, text: `Added. Your cart is ${rupees(cart.total)}.` });
       onCart?.(cart);
     } catch (error) {
-      setConflict(error instanceof ApiError && error.code === "CART_RESTAURANT_CONFLICT");
-      setNote({ ok: false, text: messageOf(error) });
+      const otherRestaurant = error instanceof ApiError && error.code === "CART_RESTAURANT_CONFLICT" ? error.details.cart_restaurant : undefined;
+      setConflict(otherRestaurant !== undefined);
+      setNote({
+        ok: false,
+        text: otherRestaurant ? `Your cart has dishes from ${otherRestaurant}, and an order can hold only one restaurant.` : messageOf(error),
+      });
     } finally {
       setBusy(false);
     }
