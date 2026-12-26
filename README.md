@@ -133,6 +133,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | G3 | Live order tracking | Done |
 | Bonus | Hinglish chat | Done, checked on the live site with a real model |
 | Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
+| Bonus | Notice when the time or weather has changed since the cart was last changed | Built. Covered by unit tests, with stand-in weather |
 | Bonus | Group orders | Done, checked on the preview site |
 | Bonus | Voice | Built. Not yet checked with a real recording |
 

@@ -12,15 +12,15 @@ export type CustomerContext = {
 /** Facts that help Genie but that no rule depends on. */
 export type Background = {
   weather?: { celsius: number; raining: boolean } | null;
-  cart?: Pick<Cart, "restaurant" | "items" | "total">;
+  cart?: Pick<Cart, "restaurant" | "items" | "total" | "conditions_changed">;
   recentOrders?: Pick<Order, "restaurant" | "items" | "placed_at">[];
 };
 
-function describeCart({ restaurant, items, total }: NonNullable<Background["cart"]>): string {
+function describeCart({ restaurant, items, total, conditions_changed }: NonNullable<Background["cart"]>): string {
   const lines = items.map((item) => `${item.quantity} x ${item.name} (${item.dish_id})`).join(", ");
   return `
 CART when this message arrived
-${restaurant && items.length > 0 ? `${restaurant.name}: ${lines}. Total ₹${total}.` : "Empty."}
+${restaurant && items.length > 0 ? `${restaurant.name}: ${lines}. Total ₹${total}.` : "Empty."}${conditions_changed ? `\nCHANGED: ${conditions_changed}` : ""}
 `;
 }
 
@@ -57,6 +57,7 @@ ASK OR ACT
 - Ask exactly one short question, and call no search, only when there is nothing to go on, such as "something nice". Offer two or three concrete choices in the question, and let the time and weather guide them.
 - "Make it two", "remove that", "without the dal" or "same again" refer to the cart above. Change those lines by their dish ids and don't search. If the cart is empty, ask what they would like.
 - "For two" or "10 biryanis" sets the quantity.
+- If the cart above says CHANGED, it was made for another time or weather. When they ask for ideas or suggestions, don't call add_to_cart. Say what changed in one short line, suggest one or two dishes from a search, and ask whether to keep the cart, add to it or start fresh. When they clearly ask for one dish or a change to the cart, do it, and mention what changed in a few words.
 
 ORDERING
 1. search_restaurants. Put only a dish, cuisine or restaurant name in query. Taste, price and time go in the filters: "something spicy" is min_spice with no query. Then get_menu if you need more dishes. Use dish ids exactly as returned. Never invent a dish, restaurant, price or time.

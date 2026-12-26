@@ -4,6 +4,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -22,6 +23,7 @@ import {
   type VegType,
   VEG_TYPES,
 } from "../domain";
+import type { Moment } from "../moment";
 
 const literals = (values: readonly string[]) => sql.raw(values.map((value) => `'${value}'`).join(", "));
 const oneOf = (column: unknown, values: readonly string[]): SQL => sql`${column} in (${literals(values)})`;
@@ -116,12 +118,16 @@ export const accessTokens = pgTable(
   (t) => [index("access_tokens_user_idx").on(t.userId)],
 );
 
+export type CartConditions = Moment & { at: string };
+
 /** One cart per user, so the user id is the key. */
 export const carts = pgTable("carts", {
   userId: text("user_id")
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   restaurantId: text("restaurant_id").references(() => restaurants.id),
+  // The time and weather when the owner last changed the cart. Empty while the cart is.
+  conditions: jsonb("conditions").$type<CartConditions>(),
 });
 
 export const cartItems = pgTable(

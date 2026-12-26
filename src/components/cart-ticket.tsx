@@ -81,6 +81,7 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
           </ul>
         )}
       </Tiffin>
+      {filled && cart.conditions_changed && <p className="mt-3 rounded-xl bg-sun-soft px-4 py-2 text-sm">{cart.conditions_changed}</p>}
       {filled &&
         cart.warnings.map((warning) => (
           <p key={warning} className="mt-3 rounded-xl bg-sun-soft px-4 py-2 text-sm">

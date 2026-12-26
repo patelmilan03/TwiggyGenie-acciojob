@@ -6,6 +6,7 @@ import { CONFIRMATION_TTL_MINUTES, HIGH_VALUE_LIMIT } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
 import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, outOfArea, readCart } from "./cart";
+import { cartNotice } from "./conditions";
 import { CANCEL_WINDOW_SECONDS, orderHistory } from "./lifecycle";
 
 const { confirmations, orderItems, orders, restaurants, users } = schema;
@@ -55,13 +56,15 @@ async function createConfirmation(tx: Db, userId: string, hash: string, needsSec
 }
 
 export async function previewOrder(user: User, maxTotal?: number): Promise<OrderPreview> {
-  return db().transaction(async (tx) => {
+  const notice = await cartNotice(user);
+  const order = await db().transaction(async (tx) => {
     await lockCart(tx, user.id);
     return preview(tx, user, maxTotal);
   });
+  return { ...order, conditions_changed: notice };
 }
 
-async function preview(tx: Db, user: User, maxTotal?: number): Promise<OrderPreview> {
+async function preview(tx: Db, user: User, maxTotal?: number): Promise<Omit<OrderPreview, "conditions_changed">> {
   const cart = assertOrderable(user, await readCart(tx, user.id));
   const { total } = cart;
   const highValue = total > HIGH_VALUE_LIMIT;

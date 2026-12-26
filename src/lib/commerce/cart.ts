@@ -4,6 +4,8 @@ import { type Db, db, schema } from "../db";
 import { MAX_QUANTITY, rupees } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
+import { type Moment, momentIn } from "../moment";
+import { cartNotice, describeChange } from "./conditions";
 import { etaMinutes } from "./geo";
 import { assertSafe, unsuitableReason } from "./safety";
 
@@ -75,7 +77,7 @@ async function trimFriends(tx: Db, userId: string, dishId: string, quantity: num
 export async function clearCart(tx: Db, userId: string) {
   await tx.delete(groupItems).where(itemsOfHost(tx, userId));
   await tx.delete(cartItems).where(eq(cartItems.userId, userId));
-  await tx.update(carts).set({ restaurantId: null }).where(eq(carts.userId, userId));
+  await tx.update(carts).set({ restaurantId: null, conditions: null }).where(eq(carts.userId, userId));
 }
 
 export function cartItemsView(lines: CartContents["lines"]): Cart["items"] {
@@ -97,7 +99,7 @@ export function cartEta(user: User, { restaurant, lines }: CartContents): number
   return etaMinutes(Math.max(...lines.map(({ dish }) => dish.prepMinutes)), restaurant, user.city);
 }
 
-function toCart(user: User, contents: CartContents): Cart {
+function toCart(user: User, contents: CartContents, conditionsChanged: string | null): Cart {
   const { restaurant, lines } = contents;
   const total = cartTotal(lines);
   const warnings: string[] = [];
@@ -124,11 +126,13 @@ function toCart(user: User, contents: CartContents): Cart {
     eta_minutes: cartEta(user, contents),
     budget: user.budget,
     warnings,
+    conditions_changed: conditionsChanged,
   };
 }
 
 export async function viewCart(user: User): Promise<Cart> {
-  return toCart(user, await readCart(db(), user.id));
+  const [contents, notice] = await Promise.all([readCart(db(), user.id), cartNotice(user)]);
+  return toCart(user, contents, notice);
 }
 
 export const outOfArea = (user: Pick<User, "city">, restaurant: { name: string; city: string }) =>
@@ -137,16 +141,29 @@ export const outOfArea = (user: Pick<User, "city">, restaurant: { name: string; 
 export type CartChange = { dish_id: string; quantity: number; mode: "add" | "set"; replace_cart: boolean };
 
 export async function changeCart(user: User, change: CartChange): Promise<Cart> {
-  return db().transaction((tx) => changeCartIn(tx, user, change));
+  // Asked for first, so a slow weather service never holds the cart's lock.
+  const moment = await momentIn(user.city);
+  return db().transaction((tx) => changeCartIn(tx, user, change, moment));
 }
 
 /**
  * The same change inside a transaction that the caller already has open.
+ * moment is the time and weather now, or null when unknown.
  * friendsAsk is how many portions of the dish friends will have after the change.
  */
-export async function changeCartIn(tx: Db, user: User, change: CartChange, friendsAsk?: number): Promise<Cart> {
+export async function changeCartIn(tx: Db, user: User, change: CartChange, moment: Moment | null, friendsAsk?: number): Promise<Cart> {
   await lockCart(tx, user.id);
+  const [{ conditions }] = await tx.select({ conditions: carts.conditions }).from(carts).where(eq(carts.userId, user.id));
   const before = await readCart(tx, user.id);
+  // Says what was different before this change. The next notice is measured from this change.
+  let notice = conditions && moment && describeChange(conditions, moment);
+  const rememberMoment = async () => {
+    // A friend's dish doesn't mean that the owner has seen the cart again.
+    if (friendsAsk !== undefined && before.lines.length > 0) return;
+    const now = moment && { ...moment, at: new Date().toISOString() };
+    await tx.update(carts).set({ conditions: now }).where(eq(carts.userId, user.id));
+  };
+
   const line = before.lines.find(({ dish }) => dish.id === change.dish_id);
   const current = line?.quantity ?? 0;
   const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
@@ -165,8 +182,11 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
       .delete(cartItems)
       .where(sql`${cartItems.userId} = ${user.id} and ${cartItems.dishId} = ${change.dish_id}`);
     await tx.delete(groupItems).where(and(itemsOfHost(tx, user.id), eq(groupItems.dishId, change.dish_id)));
-    if (before.lines.every(({ dish }) => dish.id === change.dish_id)) await clearCart(tx, user.id);
-    return toCart(user, await readCart(tx, user.id));
+    if (before.lines.every(({ dish }) => dish.id === change.dish_id)) {
+      await clearCart(tx, user.id);
+      notice = null;
+    } else await rememberMoment();
+    return toCart(user, await readCart(tx, user.id), notice);
   }
   if (quantity > MAX_QUANTITY) {
     throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
@@ -191,6 +211,7 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
       );
     }
     await clearCart(tx, user.id);
+    notice = null;
   }
 
   if (quantity < forFriends) await trimFriends(tx, user.id, dish.id, quantity);
@@ -199,5 +220,6 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
     .insert(cartItems)
     .values({ userId: user.id, dishId: dish.id, quantity })
     .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity } });
-  return toCart(user, await readCart(tx, user.id));
+  await rememberMoment();
+  return toCart(user, await readCart(tx, user.id), notice);
 }

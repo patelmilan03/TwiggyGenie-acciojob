@@ -27,6 +27,7 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 | `src/lib/commerce/query.ts`                         | Reads limits out of a sentence-like search                          |
 | `src/lib/commerce/cart.ts`                          | Cart changes and totals                                             |
 | `src/lib/commerce/orders.ts`                        | Preview, confirmation, placing, tracking, cancelling                |
+| `src/lib/commerce/conditions.ts`                    | Says when the time or weather has changed since the cart was changed |
 | `src/lib/commerce/lifecycle.ts`                     | The order-status simulator                                          |
 | `src/lib/mcp/server.ts`, `src/app/mcp/route.ts`     | The MCP server and its endpoint                                     |
 | `src/lib/session.ts`, `src/lib/users.ts`            | Tokens, sign-in and profiles                                        |
@@ -56,7 +57,7 @@ erDiagram
   dishes ||--o{ group_items : "is in"
 ```
 
-- **`carts`** uses the user id as its key, so a user can only have one.
+- **`carts`** uses the user id as its key, so a user can only have one. `conditions` holds the meal time and weather of the owner's last change. Search, cart and preview results compare it with now and report a difference in `conditions_changed`. The cart itself never changes because of it.
 - **`order_items`** copies each dish's name and price. An old order never changes when the menu does.
 - **`access_tokens`** stores only a SHA-256 hash of each token. Passwords use scrypt, which is slow on purpose.
 - **CHECK constraints** guard quantities, prices, spice levels, diets, cities and allergens, as a second line behind the code.

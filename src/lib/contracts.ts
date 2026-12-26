@@ -18,6 +18,14 @@ export const dishSchema = z.object({
   eta_minutes: z.number(),
 });
 
+const conditionsChanged = z
+  .string()
+  .nullable()
+  .describe(
+    "Set when the time of day or the weather has changed since the user last changed their cart. Tell the user, and leave the cart " +
+      "as it is until they say whether to keep it, add to it or start again",
+  );
+
 export const cartSchema = z.object({
   restaurant: z.object({ restaurant_id: z.string(), name: z.string(), is_open: z.boolean() }).nullable(),
   items: z.array(
@@ -33,6 +41,7 @@ export const cartSchema = z.object({
   eta_minutes: z.number().nullable(),
   budget: z.number().nullable(),
   warnings: z.array(z.string()),
+  conditions_changed: conditionsChanged,
 });
 
 export const orderSchema = z.object({
@@ -58,6 +67,7 @@ export const previewSchema = z.object({
   address: z.string(),
   budget: z.number().nullable(),
   needs_second_confirmation: z.boolean(),
+  conditions_changed: conditionsChanged,
   next_step: z.string(),
 });
 
@@ -101,6 +111,7 @@ export const toolContracts = {
       closed_matches: z.array(z.string()).describe("Restaurants that match the query but are closed"),
       no_match_reason: z.string().nullable(),
       alternatives: z.array(dishSchema.extend({ restaurant_id: z.string(), restaurant_name: z.string() })),
+      conditions_changed: conditionsChanged,
     }),
   },
   get_menu: {
@@ -188,5 +199,6 @@ export type Cart = z.infer<typeof cartSchema>;
 export type Order = z.infer<typeof orderSchema>;
 export type OrderPreview = z.infer<typeof previewSchema>;
 export type SearchInput = z.infer<typeof toolContracts.search_restaurants.input>;
-export type SearchResult = z.infer<typeof toolContracts.search_restaurants.output>;
+/** The search itself knows nothing about the cart. The MCP server adds that part. */
+export type SearchResult = Omit<z.infer<typeof toolContracts.search_restaurants.output>, "conditions_changed">;
 export type Menu = z.infer<typeof toolContracts.get_menu.output>;

@@ -10,7 +10,7 @@ import { parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
 import type { Cart } from "@/lib/contracts";
-import type { Suggestion } from "@/lib/moment";
+import type { Suggestion } from "@/lib/suggestions";
 import { Message } from "./message";
 import { OwnKeyDialog, OwnKeyNote } from "./own-key-panel";
 import { readTab, writeTab } from "./storage";
