@@ -74,6 +74,8 @@ erDiagram
 
 **What Genie adds.** Genie's chat refuses `place_order` unless the preview was shown before the customer's latest message. It can't tell a "yes" from any other reply. If the customer answers "make it two", it relies on the model to change the cart, and the server refuses the old id once the cart has changed.
 
+The chat also stops the model from raising the budget by itself. A higher `max_total` passes only if the customer named that amount, or replied after being told the total. An outside assistant doesn't get either check.
+
 ## Guardrails
 
 | Risk                                    | What the server does                                                                                                                      |
