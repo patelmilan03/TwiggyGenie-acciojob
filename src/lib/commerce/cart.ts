@@ -1,0 +1,146 @@
+import { asc, eq, sql } from "drizzle-orm";
+import type { Cart } from "../contracts";
+import { type Db, db, schema } from "../db";
+import { MAX_QUANTITY } from "../domain";
+import { CommerceError } from "../errors";
+import type { User } from "../users";
+import { etaMinutes } from "./geo";
+import { assertSafe, unsuitableReason } from "./safety";
+
+const { cartItems, carts, dishes, restaurants } = schema;
+
+export type CartContents = {
+  restaurant: typeof restaurants.$inferSelect | null;
+  lines: { dish: typeof dishes.$inferSelect; quantity: number }[];
+};
+
+/**
+ * Creates the user's cart row if needed and locks it until the transaction
+ * ends, so edits and orders for one user happen one at a time.
+ */
+export async function lockCart(tx: Db, userId: string) {
+  await tx.insert(carts).values({ userId }).onConflictDoNothing();
+  await tx.select().from(carts).where(eq(carts.userId, userId)).for("update");
+}
+
+export async function readCart(tx: Db, userId: string): Promise<CartContents> {
+  const [cart] = await tx
+    .select({ restaurant: restaurants })
+    .from(carts)
+    .innerJoin(restaurants, eq(restaurants.id, carts.restaurantId))
+    .where(eq(carts.userId, userId));
+  const lines = await tx
+    .select({ dish: dishes, quantity: cartItems.quantity })
+    .from(cartItems)
+    .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
+    .where(eq(cartItems.userId, userId))
+    .orderBy(asc(cartItems.addedAt), asc(cartItems.dishId));
+  return { restaurant: cart?.restaurant ?? null, lines };
+}
+
+export async function clearCart(tx: Db, userId: string) {
+  await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+  await tx.update(carts).set({ restaurantId: null }).where(eq(carts.userId, userId));
+}
+
+export function cartItemsView(lines: CartContents["lines"]): Cart["items"] {
+  return lines.map(({ dish, quantity }) => ({
+    dish_id: dish.id,
+    name: dish.name,
+    quantity,
+    unit_price: dish.price,
+    line_total: dish.price * quantity,
+  }));
+}
+
+export const cartTotal = (lines: CartContents["lines"]) =>
+  lines.reduce((total, { dish, quantity }) => total + dish.price * quantity, 0);
+
+/** The whole order waits for its slowest dish. */
+export function cartEta(user: User, { restaurant, lines }: CartContents): number | null {
+  if (!restaurant || lines.length === 0) return null;
+  return etaMinutes(Math.max(...lines.map(({ dish }) => dish.prepMinutes)), restaurant, user.city);
+}
+
+function toCart(user: User, contents: CartContents): Cart {
+  const { restaurant, lines } = contents;
+  const total = cartTotal(lines);
+  const warnings: string[] = [];
+  if (restaurant && !restaurant.isOpen) warnings.push(`${restaurant.name} is closed right now.`);
+  if (restaurant && restaurant.city !== user.city) {
+    warnings.push(`${restaurant.name} is in ${restaurant.city} and can't deliver to ${user.city}.`);
+  }
+  // The profile may have changed since a dish was added.
+  for (const { dish } of lines) {
+    const reason = unsuitableReason(user, dish);
+    if (reason) warnings.push(`${dish.name}: ${reason}. Remove it before ordering.`);
+  }
+  if (user.budget !== null && total > user.budget) warnings.push(`₹${total} is over the ₹${user.budget} budget.`);
+
+  return {
+    restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name, is_open: restaurant.isOpen },
+    items: cartItemsView(lines),
+    total,
+    eta_minutes: cartEta(user, contents),
+    budget: user.budget,
+    warnings,
+  };
+}
+
+export async function viewCart(user: User): Promise<Cart> {
+  return toCart(user, await readCart(db(), user.id));
+}
+
+export type CartChange = { dish_id: string; quantity: number; mode: "add" | "set"; replace_cart: boolean };
+
+export async function changeCart(user: User, change: CartChange): Promise<Cart> {
+  return db().transaction(async (tx) => {
+    await lockCart(tx, user.id);
+    const before = await readCart(tx, user.id);
+    const current = before.lines.find(({ dish }) => dish.id === change.dish_id)?.quantity ?? 0;
+    const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
+
+    if (quantity === 0) {
+      // Removing is always allowed, even for a dish that is no longer safe.
+      await tx
+        .delete(cartItems)
+        .where(sql`${cartItems.userId} = ${user.id} and ${cartItems.dishId} = ${change.dish_id}`);
+      if (before.lines.every(({ dish }) => dish.id === change.dish_id)) await clearCart(tx, user.id);
+      return toCart(user, await readCart(tx, user.id));
+    }
+    if (quantity > MAX_QUANTITY) {
+      throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
+    }
+
+    const [found] = await tx
+      .select({ dish: dishes, restaurant: restaurants })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(eq(dishes.id, change.dish_id));
+    if (!found) throw new CommerceError("NOT_FOUND", `There is no dish ${change.dish_id}.`);
+    const { dish, restaurant } = found;
+
+    assertSafe(user, dish);
+    if (!restaurant.isOpen) {
+      throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
+    }
+    if (before.restaurant && before.restaurant.id !== restaurant.id) {
+      if (!change.replace_cart) {
+        throw new CommerceError(
+          "CART_RESTAURANT_CONFLICT",
+          `The cart has dishes from ${before.restaurant.name}. One order can hold only one restaurant. ` +
+            `Ask the user whether to empty it and order from ${restaurant.name}.`,
+          { cart_restaurant: before.restaurant.name, new_restaurant: restaurant.name },
+        );
+      }
+      await clearCart(tx, user.id);
+    }
+
+    await tx.update(carts).set({ restaurantId: restaurant.id }).where(eq(carts.userId, user.id));
+    await tx
+      .insert(cartItems)
+      .values({ userId: user.id, dishId: dish.id, quantity })
+      .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity } });
+    return toCart(user, await readCart(tx, user.id));
+  });
+}
