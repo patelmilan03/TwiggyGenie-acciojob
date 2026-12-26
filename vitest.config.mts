@@ -3,5 +3,16 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  test: { include: ["{tests,src}/**/*.test.ts"], testTimeout: 30_000, hookTimeout: 60_000 },
+  test: {
+    include: ["{tests,src}/**/*.test.{ts,tsx}"],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    coverage: {
+      provider: "v8",
+      // Pages and browser-only components are covered by the production build and the smoke test instead.
+      include: ["src/lib/**/*.ts", "src/app/**/route.ts"],
+      exclude: ["**/*.test.ts"],
+      reporter: ["text", "json-summary", "html"],
+    },
+  },
 });
