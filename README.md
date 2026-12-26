@@ -120,7 +120,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 |---|---|---|
 | M1 | Accounts and profile | Done |
 | M2 | Commerce API and simulator | Done |
-| M3 | MCP server | Done, checked locally with MCP Inspector |
+| M3 | MCP server | Done. The live endpoint passed from a browser, and MCP Inspector connected to a local copy |
 | M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
 | M6 | Evals | Done, on one model |
