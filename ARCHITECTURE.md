@@ -74,7 +74,7 @@ erDiagram
 
 **What Genie adds.** Genie's chat refuses `place_order` unless the preview was shown before the customer's latest message. It can't tell a "yes" from any other reply. If the customer answers "make it two", it relies on the model to change the cart, and the server refuses the old id once the cart has changed.
 
-The chat also stops the model from raising the budget by itself. A higher `max_total` passes only if the customer named that amount, or replied after being told the total. It also can't replace a cart from another restaurant until the customer has been told about the clash and has replied. An outside assistant gets none of these three checks.
+The chat also stops the model from raising the budget by itself. A higher `max_total` passes only if the customer named that amount, or replied after being told the total. It also can't replace a cart from another restaurant until the customer has been told about the clash and has replied, though the code doesn't check that the reply was a yes. An outside assistant gets none of these three checks.
 
 ## Guardrails
 
