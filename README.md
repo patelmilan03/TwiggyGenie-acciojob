@@ -173,10 +173,11 @@ A keep-alive job queries the database once a day as a health check. It doesn't r
 
 ## AI usage log
 
-Milan made the product decisions. Claude (Claude Code) wrote most of the code.
+Milan made the product decisions and set how the work was done. Claude (Claude Code) wrote most of the code.
 
 | Date | Work | What Milan decided or checked | What AI did |
 |---|---|---|---|
+| Throughout | Way of working | Set the process: log every change as a GitHub issue on a board before starting it, try changes on the preview site while production stays untouched, work on one branch, and split building from auditing. Kept the final go and the merge | Followed the process: logged the issues, kept the branch and board up to date, audited the build separately |
 | 26 Dec | Planning | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses | Read the brief, analysed the dataset, proposed the architecture |
 | 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
 | 26 Dec | Genie, web pages and evals | Chose the teal and brass tiffin design over several other directions, decided that a friend's own diet limits their dishes in a group order, and asked for the out-of-tokens note | Wrote the code, tests and evals, tested the preview and fixed what it found |
