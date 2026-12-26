@@ -36,9 +36,7 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const query = parseQuery(input.query);
   const extraAllergens = (input.exclude_allergens ?? []).flatMap((value) => {
     const mapped = parseAllergen(value);
-    if (!mapped) {
-      throw new CommerceError("INVALID_INPUT", `We can't check for "${value}". Known allergens: ${ALLERGENS.join(", ")}.`);
-    }
+    if (!mapped) throw cannotCheck(value);
     return mapped;
   });
   const eater = { diet: user.diet, allergens: [...new Set<Allergen>([...user.allergens, ...extraAllergens, ...query.excludeAllergens])] };
@@ -61,6 +59,11 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
     ...row,
     eta: etaMinutes(row.dish.prepMinutes, row.restaurant, user.city),
   }));
+
+  // Refuse what we can't check. Searching anyway would make the result look safe.
+  const dishWords = new Set(everything.flatMap(({ dish }) => words(dish.name)));
+  const unknown = [...query.uncheckable, ...query.unwanted.filter((word) => !dishWords.has(word))];
+  if (unknown.length > 0) throw cannotCheck(unknown[0]);
 
   const matchesText = ({ dish, restaurant }: Candidate) => {
     const cuisine = words(restaurant.cuisine);
@@ -111,6 +114,12 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
     alternatives: found.reason ? alternatives(everything, safety, wishes, query.terms) : [],
   };
 }
+
+const cannotCheck = (thing: string) =>
+  new CommerceError(
+    "INVALID_INPUT",
+    `We can't check whether dishes contain "${thing}". Tell the user. Known allergens: ${ALLERGENS.join(", ")}.`,
+  );
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };
 
