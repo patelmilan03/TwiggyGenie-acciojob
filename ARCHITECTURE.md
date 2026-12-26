@@ -115,3 +115,4 @@ The host shares a link, and friends add dishes to the host's cart without an acc
 - **Searching "biryani" in Bengaluru returned desserts.** "Biryani Express 31" is a dessert shop, and search matched restaurant names. A single word now matches only dishes and cuisines.
 - **An old confirmation id could be reused.** Preview twice, order with one id, add the same dish again, and the other id still worked. A new preview or a placed order now voids the rest. A separate audit of the backend found this.
 - **Sentence-like searches found nothing.** Assistants send text such as "biryani for two" or "paneer without nuts under 300". `src/lib/commerce/query.ts` now reads the limits out of the text first.
+- **Adding a dish took 2.8 seconds on the first preview.** The functions ran in the US by default, and each database query took about 215 ms. Moving them to Singapore cut the same call to about 0.2 seconds.
