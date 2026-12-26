@@ -8,7 +8,8 @@ const FILLER = new Set(
     "a an the and or with of from in at on to for by my me i im am is are we us it that this please want need get give order find show " +
     "something some any anything food dish meal lunch dinner breakfast snack item option restaurant place " +
     "good nice best great tasty light fresh cheap quick fast hot jain non nonveg nonvegetarian veg vegetarian spicy mild but very extra cheapest delivery " +
-    "one two three four five six seven eight nine ten person people office home family friend party serving plate portion rupee r inr minute min allergic allergy"
+    "one two three four five six seven eight nine ten person people office home family friend party serving plate portion rupee r inr minute min allergic allergy allergie " +
+    "no not have known rush hurry preference problem issue worry restriction limit particular"
   ).split(" "),
 );
 
@@ -92,6 +93,8 @@ export function parseQuery(query = ""): ParsedQuery {
   );
   // "no peanuts, dairy or gluten". Later items must be allergens, so "no peanuts, noodles" still looks for noodles.
   text = text.replace(NEGATED_LIST, (_match, lead: string, first: string, rest: string) => {
+    // "no rush, paneer" names nothing to avoid, so what follows is the request itself.
+    if (isFiller(first)) return ` ${rest}`;
     avoid(first, lead.startsWith("allergic"));
     return rest.replace(LIST_ITEM, (part, item: string) => {
       if (!parseAllergen(item)) return ` ${part}`;
