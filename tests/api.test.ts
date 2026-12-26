@@ -16,6 +16,7 @@ import { POST as postPreview } from "@/app/api/orders/preview/route";
 import { GET as getOrders, POST as postOrder } from "@/app/api/orders/route";
 import { GET as getMenuRoute } from "@/app/api/restaurants/[id]/menu/route";
 import { GET as getRestaurants } from "@/app/api/restaurants/route";
+import { POST as wake } from "@/app/api/wake/route";
 import { route } from "@/lib/api";
 import { type Db, schema } from "@/lib/db";
 import { startSession, userFromToken } from "@/lib/session";
@@ -182,6 +183,14 @@ describe("group routes", () => {
   it("refuses a wrong link and a guest without a proper id", async () => {
     expect((await call(getGroup, { params: { code: "nope" } })).status).toBe(404);
     expect((await post(postGroupItem, { guest: { ...guest, id: "1" }, dish_id: "D0001", quantity: 1 }, { code: "nope" })).status).toBe(400);
+  });
+});
+
+describe("waking the database", () => {
+  it("needs no login, and runs a query", async () => {
+    const query = vi.spyOn(db, "execute");
+    expect(await call(wake, { method: "POST" })).toMatchObject({ status: 200, data: { ok: true } });
+    expect(query).toHaveBeenCalledOnce();
   });
 });
 

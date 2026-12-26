@@ -167,7 +167,7 @@ The live link has to work unattended until 31 January.
 - **Supabase** [pauses free projects](https://supabase.com/docs/guides/platform/free-project-pausing) after a week of low activity. A paused database would take the site down until someone noticed.
 - **Neon** [doesn't pause idle projects](https://neon.com/faqs/does-neon-pause-inactive-projects). It sleeps after 5 idle minutes and wakes on the next query.
 
-The cost is a slightly slower first request after a quiet spell. We also give up Supabase's built-in sign-in, so accounts are handled in [`src/lib/session.ts`](src/lib/session.ts).
+The cost is a slower first request after a quiet spell. To hide it, the site sends one small query in the background as soon as someone opens it, so the database is usually awake before they order. It sends another if they return to the tab after more than 5 minutes. We also give up Supabase's built-in sign-in, so accounts are handled in [`src/lib/session.ts`](src/lib/session.ts).
 
 A keep-alive job queries the database once a day as a health check. It doesn't run more often because Neon's free plan has 100 compute hours a month, and staying awake all day would use them up in about 17 days.
 
@@ -179,7 +179,7 @@ Milan made the product decisions and set how the work was done. Claude (Claude C
 |---|---|---|---|
 | Throughout | Way of working | Set the process: log every change as a GitHub issue on a board before starting it, try changes on the preview site while production stays untouched, work on one branch, and split building from auditing. Kept the final go and the merge | Followed the process: logged the issues, kept the branch and board up to date, audited the build separately |
 | 26 Dec | Planning | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses | Read the brief, analysed the dataset, proposed the architecture |
-| 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
+| 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job and for the database to wake when someone opens the site, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
 | 26 Dec | Genie, web pages and evals | Chose the teal and brass tiffin design over several other directions, decided that a friend's own diet limits their dishes in a group order, and asked for the out-of-tokens note | Wrote the code, tests and evals, tested the preview and fixed what it found |
 
 Problems found while checking the AI's own code are in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke).

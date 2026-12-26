@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Mukta } from "next/font/google";
+import { WakeDatabase } from "@/components/wake-database";
 import "./globals.css";
 
 const heading = Baloo_2({ variable: "--font-heading", subsets: ["latin"] });
@@ -15,7 +16,10 @@ export const viewport: Viewport = { themeColor: "#0f4a4f" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <WakeDatabase />
+      </body>
     </html>
   );
 }
