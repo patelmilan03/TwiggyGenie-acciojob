@@ -1,4 +1,7 @@
-/** Public demo account for judges. It is seeded, documented in the README, and holds no real data. */
+/**
+ * Public demo login for judges, documented in the README. Each login gets a
+ * fresh copy of this profile, so visitors can't change it for one another.
+ */
 export const DEMO_LOGIN = {
   name: "Asha (demo)",
   email: "demo@twiggy.example",

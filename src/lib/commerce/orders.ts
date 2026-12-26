@@ -40,7 +40,13 @@ function orderHash(user: User, { restaurant, lines }: ReadyCart): string {
   return createHash("sha256").update(JSON.stringify(agreed)).digest("hex");
 }
 
+/** Each user has at most one open confirmation: a new one, or a placed order, voids the rest. */
+async function voidOpenConfirmations(tx: Db, userId: string) {
+  await tx.delete(confirmations).where(and(eq(confirmations.userId, userId), isNull(confirmations.usedAt)));
+}
+
 async function createConfirmation(tx: Db, userId: string, hash: string, needsSecond: boolean) {
+  await voidOpenConfirmations(tx, userId);
   const [confirmation] = await tx
     .insert(confirmations)
     .values({
@@ -55,7 +61,14 @@ async function createConfirmation(tx: Db, userId: string, hash: string, needsSec
 }
 
 export async function previewOrder(user: User, maxTotal?: number): Promise<OrderPreview> {
-  const cart = assertOrderable(user, await readCart(db(), user.id));
+  return db().transaction(async (tx) => {
+    await lockCart(tx, user.id);
+    return preview(tx, user, maxTotal);
+  });
+}
+
+async function preview(tx: Db, user: User, maxTotal?: number): Promise<OrderPreview> {
+  const cart = assertOrderable(user, await readCart(tx, user.id));
   const { total } = cart;
   const highValue = total > HIGH_VALUE_LIMIT;
 
@@ -73,7 +86,7 @@ export async function previewOrder(user: User, maxTotal?: number): Promise<Order
   // Spending more than the saved budget is allowed, but it gets the same double check as a large order.
   const raisedBudget = user.budget !== null && total > user.budget;
   const needsSecond = highValue || raisedBudget;
-  const confirmation = await createConfirmation(db(), user.id, orderHash(user, cart), needsSecond);
+  const confirmation = await createConfirmation(tx, user.id, orderHash(user, cart), needsSecond);
   return {
     confirmation_id: confirmation.id,
     expires_at: confirmation.expiresAt.toISOString(),
@@ -144,6 +157,7 @@ export async function placeOrder(userId: string, confirmationId: string): Promis
       })),
     );
     await clearCart(tx, userId);
+    await voidOpenConfirmations(tx, userId);
     return { order };
   });
 
@@ -165,7 +179,7 @@ async function confirmationProblem(tx: Db, userId: string, id: string): Promise<
     .select()
     .from(confirmations)
     .where(and(eq(confirmations.id, id), eq(confirmations.userId, userId)));
-  if (!row) return new CommerceError("CONFIRMATION_INVALID", "That confirmation id isn't valid. Preview the order first.");
+  if (!row) return new CommerceError("CONFIRMATION_INVALID", "That confirmation id isn't valid, or a newer preview replaced it. Preview the order again.");
   if (row.usedAt) return new CommerceError("CONFIRMATION_USED", "That confirmation id was already used. Preview the order again.");
   return new CommerceError("CONFIRMATION_EXPIRED", "That confirmation id has expired. Preview the order again.");
 }

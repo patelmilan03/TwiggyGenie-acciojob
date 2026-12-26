@@ -1,10 +1,11 @@
 import { asc, eq } from "drizzle-orm";
 import type { Dish, Menu, SearchInput, SearchResult } from "../contracts";
 import { db, schema } from "../db";
-import { type Allergen, ALLERGENS, parseAllergen, SPICY_LEVEL } from "../domain";
+import { type Allergen, ALLERGENS, parseAllergen } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
 import { etaMinutes } from "./geo";
+import { parseQuery, words } from "./query";
 import { allergensIn, fitsDiet, unsuitableReason } from "./safety";
 
 type DishRow = typeof schema.dishes.$inferSelect;
@@ -14,21 +15,6 @@ type Candidate = { dish: DishRow; restaurant: RestaurantRow; eta: number };
 const RESTAURANT_LIMIT = 5;
 const DISHES_PER_RESTAURANT = 3;
 const ALTERNATIVE_LIMIT = 5;
-
-/** Words that describe a filter or add nothing, so they shouldn't be matched against names. */
-const FILLER = new Set(["food", "dish", "meal", "lunch", "dinner", "breakfast", "something", "some", "a", "the", "with", "and", "for", "jain", "non", "nonveg", "nonvegetarian"]);
-
-const singular = (word: string) => (word.length > 3 ? word.replace(/s$/, "") : word);
-const words = (text: string) => (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(singular);
-
-function readQuery(query = "") {
-  const all = words(query);
-  return {
-    terms: all.filter((word) => !FILLER.has(word) && !["spicy", "veg", "vegetarian"].includes(word)),
-    spicy: all.includes("spicy"),
-    vegOnly: all.includes("vegetarian") || (all.includes("veg") && !all.includes("non")),
-  };
-}
 
 function toDish({ dish, eta }: { dish: DishRow; eta: number }): Dish {
   return {
@@ -47,6 +33,7 @@ function toDish({ dish, eta }: { dish: DishRow; eta: number }): Dish {
 const byDishRating = (a: Candidate, b: Candidate) => b.dish.rating - a.dish.rating || a.dish.price - b.dish.price;
 
 export async function searchRestaurants(user: User, input: SearchInput): Promise<SearchResult> {
+  const query = parseQuery(input.query);
   const extraAllergens = (input.exclude_allergens ?? []).flatMap((value) => {
     const mapped = parseAllergen(value);
     if (!mapped) {
@@ -54,11 +41,15 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
     }
     return mapped;
   });
-  const eater = { diet: user.diet, allergens: [...new Set<Allergen>([...user.allergens, ...extraAllergens])] };
+  const eater = { diet: user.diet, allergens: [...new Set<Allergen>([...user.allergens, ...extraAllergens, ...query.excludeAllergens])] };
 
-  const { terms, spicy, vegOnly } = readQuery(input.query);
-  const cuisineTerms = words(input.cuisine ?? "").filter((word) => !FILLER.has(word));
-  const minSpice = input.min_spice ?? (spicy ? SPICY_LEVEL : 0);
+  // A typed filter wins over the same limit written in the query.
+  const minSpice = input.min_spice ?? query.minSpice ?? 0;
+  const maxSpice = input.max_spice ?? query.maxSpice ?? 5;
+  const maxPrice = input.max_price ?? query.maxPrice ?? Infinity;
+  const maxEta = input.max_eta_minutes ?? query.maxEta ?? Infinity;
+  const vegOnly = input.veg_only || query.vegOnly;
+  const cuisineTerms = parseQuery(input.cuisine).terms;
   const asked = [input.query, input.cuisine].filter(Boolean).join(" ") || "your request";
 
   const rows = await db()
@@ -74,20 +65,22 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const matchesText = ({ dish, restaurant }: Candidate) => {
     const cuisine = words(restaurant.cuisine);
     const food = [...words(dish.name), ...cuisine];
-    // Many names mislead ("Biryani Express 31" sells desserts), so one word like "biryani" never matches a name.
-    const isNamed = terms.length > 1 && hasAll(words(restaurant.name), terms);
-    return (hasAll(food, terms) || isNamed) && hasAll(cuisine, cuisineTerms);
+    return (
+      (hasAll(food, query.terms) || isNamed(restaurant, query.nameTerms)) &&
+      !query.unwanted.some((word) => food.includes(word)) &&
+      hasAll(cuisine, cuisineTerms)
+    );
   };
 
   // Each step narrows the last, so the first one to reach zero is the reason nothing matched.
   const safety: Step[] = [
-    { keep: ({ dish }) => fitsDiet(eater.diet, dish) && (!(input.veg_only || vegOnly) || dish.vegType === "veg"), reason: (n) => `None of the ${n} dishes matching ${quote(asked)} fit the diet` },
+    { keep: ({ dish }) => fitsDiet(eater.diet, dish) && (!vegOnly || dish.vegType === "veg"), reason: (n) => `None of the ${n} dishes matching ${quote(asked)} fit the diet` },
     { keep: ({ dish }) => allergensIn(eater, dish).length === 0, reason: (n, lost) => `All ${n} dishes matching ${quote(asked)} that fit the diet contain ${foundAllergens(eater, lost)}` },
   ];
   const wishes: Step[] = [
-    { keep: ({ dish }) => dish.price <= (input.max_price ?? Infinity), reason: () => `Every safe match costs more than ₹${input.max_price}` },
-    { keep: ({ eta }) => eta <= (input.max_eta_minutes ?? Infinity), reason: () => `No safe match can arrive within ${input.max_eta_minutes} minutes` },
-    { keep: ({ dish }) => dish.spiceLevel >= minSpice && dish.spiceLevel <= (input.max_spice ?? 5), reason: () => "No safe match has the requested spice level" },
+    { keep: ({ dish }) => dish.price <= maxPrice, reason: () => `Every safe match costs more than ₹${maxPrice}` },
+    { keep: ({ eta }) => eta <= maxEta, reason: () => `No safe match can arrive within ${maxEta} minutes` },
+    { keep: ({ dish }) => dish.spiceLevel >= minSpice && dish.spiceLevel <= maxSpice, reason: () => "No safe match has the requested spice level" },
     { keep: ({ restaurant }) => restaurant.rating >= (input.min_rating ?? 0), reason: () => `No match is from a restaurant rated ${input.min_rating} or higher` },
   ];
   const found = narrow(everything, [
@@ -113,15 +106,19 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
       dishes: group.sort(byDishRating).slice(0, DISHES_PER_RESTAURANT).map(toDish),
     })),
     total_restaurants: ranked.length,
-    closed_matches: closedByName(everything, terms),
+    closed_matches: closedByName(everything, query.nameTerms),
     no_match_reason: found.reason,
-    alternatives: found.reason ? alternatives(everything, safety, wishes, terms) : [],
+    alternatives: found.reason ? alternatives(everything, safety, wishes, query.terms) : [],
   };
 }
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };
 
 const hasAll = (available: string[], wanted: string[]) => wanted.every((word) => available.includes(word));
+
+/** Many names mislead ("Biryani Express 31" sells desserts), so one word like "biryani" never counts as a name. */
+const isNamed = (restaurant: RestaurantRow, terms: string[]) =>
+  terms.length > 1 && hasAll(words(restaurant.name), terms);
 
 const quote = (text: string) => `"${text}"`;
 
@@ -157,9 +154,8 @@ function alternatives(everything: Candidate[], safety: Step[], wishes: Step[], t
 }
 
 function closedByName(everything: Candidate[], terms: string[]): string[] {
-  if (terms.length < 2) return [];
   const names = everything
-    .filter(({ restaurant }) => !restaurant.isOpen && hasAll(words(restaurant.name), terms))
+    .filter(({ restaurant }) => !restaurant.isOpen && isNamed(restaurant, terms))
     .map(({ restaurant }) => restaurant.name);
   return [...new Set(names)];
 }

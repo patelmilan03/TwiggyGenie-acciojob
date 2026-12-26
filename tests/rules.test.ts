@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderHistory } from "@/lib/commerce/lifecycle";
+import { parseQuery } from "@/lib/commerce/query";
 import { fitsDiet, unsuitableReason } from "@/lib/commerce/safety";
 import { parseAllergen, parseCity, parseDiet } from "@/lib/domain";
 
@@ -40,6 +41,22 @@ describe("words people use", () => {
     expect(parseDiet("Non-Veg")).toBe("nonveg");
     expect(parseDiet("vegan")).toBeNull();
   });
+});
+
+describe("sentence-like searches", () => {
+  it.each([
+    ["biryani for two", { terms: ["biryani"] }],
+    ["spicy food under 300", { terms: [], minSpice: 4, maxPrice: 300 }],
+    ["paneer without peanuts", { terms: ["paneer"], excludeAllergens: ["peanut"] }],
+    ["non-spicy paneer", { terms: ["paneer"], maxSpice: 2 }],
+    ["gluten-free jain food within 30 minutes", { terms: [], excludeAllergens: ["gluten"], maxEta: 30 }],
+    ["biryani, no nuts and dairy", { terms: ["biryani"], excludeAllergens: ["peanut", "tree_nut", "dairy"] }],
+    ["veg biryani", { terms: ["biryani"], vegOnly: true }],
+    ["non veg biryani", { terms: ["biryani"], vegOnly: false }],
+    ["noodles without chicken", { terms: ["noodle"], unwanted: ["chicken"] }],
+    ["Spice House 7", { terms: ["spice", "house"], nameTerms: ["spice", "house", "7"] }],
+    ["pizza", { terms: ["pizza"] }],
+  ])("%s", (text, expected) => expect(parseQuery(text)).toMatchObject(expected));
 });
 
 describe("order status simulator", () => {

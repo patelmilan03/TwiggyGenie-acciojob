@@ -100,6 +100,14 @@ export async function changeCart(user: User, change: CartChange): Promise<Cart> 
     const current = before.lines.find(({ dish }) => dish.id === change.dish_id)?.quantity ?? 0;
     const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
 
+    const [found] = await tx
+      .select({ dish: dishes, restaurant: restaurants })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(eq(dishes.id, change.dish_id));
+    if (!found) throw new CommerceError("NOT_FOUND", `There is no dish ${change.dish_id}.`);
+    const { dish, restaurant } = found;
+
     if (quantity === 0) {
       // Removing is always allowed, even for a dish that is no longer safe.
       await tx
@@ -111,14 +119,6 @@ export async function changeCart(user: User, change: CartChange): Promise<Cart> 
     if (quantity > MAX_QUANTITY) {
       throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
     }
-
-    const [found] = await tx
-      .select({ dish: dishes, restaurant: restaurants })
-      .from(dishes)
-      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
-      .where(eq(dishes.id, change.dish_id));
-    if (!found) throw new CommerceError("NOT_FOUND", `There is no dish ${change.dish_id}.`);
-    const { dish, restaurant } = found;
 
     assertSafe(user, dish);
     if (!restaurant.isOpen) {
