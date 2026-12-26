@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, messageOf } from "@/components/api";
+import { CheckIcon, MinusIcon } from "@/components/icons";
 import { indianTime, rupees, STATUS_TEXT } from "@/components/format";
 import type { Order } from "@/lib/contracts";
 import type { OrderStatus } from "@/lib/domain";
@@ -37,44 +38,67 @@ export function OrderTracker({ initial, linked = true }: { initial: Order; linke
     }
   }
 
-  const reached = STEPS.indexOf(order.status);
+  const times = new Map(order.history.map((entry) => [entry.status, entry.at]));
+  // A cancelled order shows only what happened. Any other shows what is still to come as well.
+  const steps = order.status === "CANCELLED" ? order.history.map((entry) => entry.status) : STEPS;
   return (
-    <section aria-label={`Order from ${order.restaurant.name}`} className={`panel my-3 ${linked ? "max-w-md" : ""}`}>
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className="text-lg font-bold">{order.restaurant.name}</h3>
-        <span className="font-semibold tabular-nums">{rupees(order.total)}</span>
-      </div>
-      <p className="mt-1 text-lg font-semibold text-brand" aria-live="polite">
+    <section aria-label={`Order from ${order.restaurant.name}`} className={`panel ${linked ? "my-3 max-w-md" : "self-start"}`}>
+      <p className="font-display text-2xl leading-tight font-bold text-brand" aria-live="polite">
         {STATUS_TEXT[order.status]}
       </p>
-      {order.status !== "CANCELLED" && (
-        <ol className="mt-3 flex gap-1" aria-hidden>
-          {STEPS.map((step, i) => (
-            <li key={step} className={`h-2 flex-1 rounded-full ${i <= reached ? "bg-brand" : "bg-line"}`} />
-          ))}
-        </ol>
+      <p className="mt-1 flex items-baseline justify-between gap-4">
+        <span>{order.restaurant.name}</span>
+        <span className="font-semibold tabular-nums">{rupees(order.total)}</span>
+      </p>
+      <ol className="mt-4">
+        {steps.map((step, i) => {
+          const at = times.get(step);
+          return (
+            <li key={step} aria-current={step === order.status ? "step" : undefined} className="flex gap-3">
+              <span aria-hidden className="flex flex-col items-center">
+                <StepMark state={step === "CANCELLED" ? "cancelled" : at ? "done" : "ahead"} />
+                {i < steps.length - 1 && <span className={`w-0.5 flex-1 transition-colors ${times.has(steps[i + 1]) ? "bg-brand" : "bg-line"}`} />}
+              </span>
+              <span className={`flex flex-1 items-baseline justify-between gap-4 pb-3 ${step === order.status ? "font-semibold" : "text-muted"}`}>
+                <span>{STATUS_TEXT[step]}</span>
+                {at ? (
+                  <time dateTime={at} className="text-sm font-normal whitespace-nowrap text-muted">
+                    {indianTime(at)}
+                  </time>
+                ) : (
+                  <span className="sr-only">Still to come</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-chilli">
+          {error}
+        </p>
       )}
-      <ul className="mt-3 space-y-1 text-sm">
-        {order.history.map((entry) => (
-          <li key={entry.status} className="flex justify-between gap-4 text-muted">
-            <span>{STATUS_TEXT[entry.status]}</span>
-            <time dateTime={entry.at}>{indianTime(entry.at)}</time>
-          </li>
-        ))}
-      </ul>
-      {error && <p role="alert" className="mt-2 text-sm text-chilli">{error}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className="mt-1 flex flex-wrap items-center gap-3">
         {order.can_cancel && (
           <button type="button" className="btn-quiet" onClick={cancel} disabled={cancelling}>
             {cancelling ? "Cancelling" : "Cancel order"}
           </button>
         )}
         {linked && (
-          <Link href={`/orders/${order.order_id}`} className="font-semibold text-brand underline underline-offset-4">
+          <Link href={`/orders/${order.order_id}`} className="font-semibold text-brand underline">
             View order
           </Link>
         )}
       </div>
     </section>
+  );
+}
+
+function StepMark({ state }: { state: "done" | "ahead" | "cancelled" }) {
+  if (state === "ahead") return <span className="size-6 shrink-0 rounded-full border-2 border-line" />;
+  return (
+    <span className={`grid size-6 shrink-0 place-items-center rounded-full text-white ${state === "done" ? "bg-brand" : "bg-chilli"}`}>
+      {state === "done" ? <CheckIcon className="size-3.5" /> : <MinusIcon className="size-3.5" />}
+    </span>
   );
 }

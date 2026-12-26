@@ -1,6 +1,6 @@
 import { rupees } from "@/components/format";
 import { VegMark } from "@/components/veg-mark";
-import type { Suggestion } from "@/lib/moment";
+import type { Suggestion } from "@/lib/suggestions";
 
 /** Real dishes chosen for the time and weather. Picking one sends it to Genie as a normal request. */
 export function SuggestionCard({ suggestion, onPick }: { suggestion: Suggestion; onPick: (text: string) => void }) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mealAt, themeFor } from "./moment";
+import { mealAt } from "./moment";
+import { themeFor } from "./suggestions";
 
 const at = (utc: string) => mealAt(new Date(`2026-12-26T${utc}:00Z`));
 

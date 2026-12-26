@@ -16,7 +16,7 @@ export function ProfileFields({ value }: { value?: Profile }) {
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
         <label className="block">
           <span className="mb-1 block font-medium">City</span>
-          <select name="city" className="field" defaultValue={value?.city ?? "Bengaluru"}>
+          <select name="city" className="field-select" defaultValue={value?.city ?? "Bengaluru"}>
             {CITIES.map((city) => (
               <option key={city}>{city}</option>
             ))}

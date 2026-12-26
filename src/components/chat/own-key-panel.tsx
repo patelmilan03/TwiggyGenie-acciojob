@@ -19,10 +19,10 @@ export function OwnKeyNote({ value, highlight, onOpen, onRemove }: NoteProps) {
             close it.
           </p>
           <div className="mt-2 flex gap-4">
-            <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onOpen}>
+            <button type="button" className="min-h-10 font-semibold text-brand underline" onClick={onOpen}>
               Change key
             </button>
-            <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onRemove}>
+            <button type="button" className="min-h-10 font-semibold text-brand underline" onClick={onRemove}>
               Remove key
             </button>
           </div>
@@ -33,7 +33,7 @@ export function OwnKeyNote({ value, highlight, onOpen, onRemove }: NoteProps) {
             <strong>Genie not replying?</strong> It runs on free AI tokens, and they have probably run out. You can keep going with your own API
             key from any major provider.
           </p>
-          <button type="button" className="min-h-10 font-semibold text-brand underline underline-offset-4" onClick={onOpen}>
+          <button type="button" className="min-h-10 font-semibold text-brand underline" onClick={onOpen}>
             Use your own key
           </button>
         </>
@@ -71,7 +71,7 @@ export function OwnKeyDialog({ ref: dialog, value, onSave }: DialogProps) {
         </h2>
         <label className="block">
           <span className="mb-1 block font-medium">Provider</span>
-          <select className="field" value={provider} onChange={(e) => setProvider(e.target.value as ProviderId)}>
+          <select className="field-select" value={provider} onChange={(e) => setProvider(e.target.value as ProviderId)}>
             {Object.entries(PROVIDERS).map(([id, p]) => (
               <option key={id} value={id}>
                 {p.label}
@@ -84,7 +84,7 @@ export function OwnKeyDialog({ ref: dialog, value, onSave }: DialogProps) {
           <input name="apiKey" type="password" required className="field" autoComplete="off" spellCheck={false} />
         </label>
         <p className="!mt-1 text-sm">
-          <a href={PROVIDERS[provider].keysUrl} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-4">
+          <a href={PROVIDERS[provider].keysUrl} target="_blank" rel="noreferrer" className="text-brand underline">
             Get a key from {PROVIDERS[provider].label.replace(/ \(.*/, "")}
           </a>
         </p>

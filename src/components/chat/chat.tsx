@@ -4,13 +4,13 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/components/api";
+import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
-import { rupees } from "@/components/format";
 import { parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
 import type { Cart } from "@/lib/contracts";
-import type { Suggestion } from "@/lib/moment";
+import type { Suggestion } from "@/lib/suggestions";
 import { Message } from "./message";
 import { OwnKeyDialog, OwnKeyNote } from "./own-key-panel";
 import { readTab, writeTab } from "./storage";
@@ -103,7 +103,6 @@ export default function Chat({ userId, name, suggestion }: Props) {
     clearError();
   }
 
-  const items = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
   const ticket = (
     <CartTicket cart={cart} busy={working} onChange={setCart} onCheckout={() => send("Show me the order preview for my cart.")} />
   );
@@ -150,12 +149,9 @@ export default function Chat({ userId, name, suggestion }: Props) {
         </div>
 
         <div className="sticky bottom-0 -mx-4 bg-paper px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {items > 0 && (
-            <button type="button" className="btn-quiet mb-2 w-full justify-between lg:hidden" onClick={() => cartSheet.current?.showModal()}>
-              <span>
-                {items} {items === 1 ? "item" : "items"} in your cart
-              </span>
-              <span className="tabular-nums">{rupees(cart?.total ?? 0)}</span>
+          {cart && cart.items.length > 0 && (
+            <button type="button" className="cart-bar mb-2 lg:hidden" onClick={() => cartSheet.current?.showModal()}>
+              <CartBarText cart={cart} />
             </button>
           )}
           <form
@@ -173,7 +169,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
               className="min-h-12 min-w-0 flex-1 bg-transparent px-2.5 text-base sm:px-3 sm:text-lg placeholder:text-muted focus-visible:outline-none"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Masala dosa for two"
+              placeholder="What are you craving?"
               autoComplete="off"
               maxLength={1000}
               enterKeyHint="send"
@@ -195,7 +191,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
             )}
           </form>
           {messages.length > 0 && !working && (
-            <button type="button" className="mt-1 min-h-8 text-sm text-muted underline underline-offset-4" onClick={startOver}>
+            <button type="button" className="mt-1 min-h-11 text-sm sm:min-h-8 text-muted underline" onClick={startOver}>
               Start a new chat
             </button>
           )}

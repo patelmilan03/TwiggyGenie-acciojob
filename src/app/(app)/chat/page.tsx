@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChatLoader } from "@/components/chat/chat-loader";
-import { momentIn, suggestFor } from "@/lib/moment";
+import { momentIn } from "@/lib/moment";
 import { currentUser } from "@/lib/session";
+import { suggestFor } from "@/lib/suggestions";
 
 export const metadata: Metadata = { title: "Chat" };
 

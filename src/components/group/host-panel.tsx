@@ -75,7 +75,7 @@ export function HostPanel({ restaurantId, onCart }: { restaurantId: string; onCa
           <button type="button" className="btn-quiet mt-3 w-full" onClick={() => void copy(link)}>
             Copy link
           </button>
-          <button type="button" className="mt-1 min-h-9 text-sm text-muted underline underline-offset-4" onClick={() => void stop()}>
+          <button type="button" className="mt-1 min-h-11 text-sm text-muted underline" onClick={() => void stop()}>
             Stop sharing
           </button>
           {group && group.items.length > 0 ? <GroupList group={group} /> : <p className="mt-3 text-sm text-muted">Waiting for friends to add dishes…</p>}

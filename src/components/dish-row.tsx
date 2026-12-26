@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ApiError, api, messageOf } from "@/components/api";
-import { label, rupees } from "@/components/format";
-import { VegMark } from "@/components/veg-mark";
+import { DishFacts } from "@/components/dish-facts";
+import { rupees } from "@/components/format";
 import type { Cart, Dish } from "@/lib/contracts";
 
 type Props = { dish: Dish; blockedReason?: string | null; onCart?: (cart: Cart) => void };
@@ -35,30 +36,30 @@ export function DishRow({ dish, blockedReason, onCart }: Props) {
   return (
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
-        <h3 className={`flex items-start gap-2 text-lg font-semibold ${blockedReason ? "text-muted" : ""}`}>
-          <span className="mt-1.5">
-            <VegMark type={dish.veg_type} />
-          </span>
-          {dish.name}
-        </h3>
-        <p className="mt-0.5 text-sm text-muted">
-          {rupees(dish.price)}, rated {dish.rating}, spice {dish.spice_level} of 5, about {dish.eta_minutes} min
-        </p>
-        {dish.allergens.length > 0 && <p className="text-sm text-muted">Contains {dish.allergens.map(label).join(", ")}</p>}
-        {blockedReason && <p className="mt-1 text-sm text-chilli">{blockedReason}</p>}
+        <DishFacts dish={dish} dimmed={Boolean(blockedReason)} />
+        {blockedReason && <p className="mt-1 pl-6 text-sm text-chilli">{blockedReason}</p>}
         {note && (
-          <p role="status" className={`mt-1 text-sm ${note.ok ? "text-ok" : "text-chilli"}`}>
+          <p role="status" className={`mt-1 pl-6 text-sm ${note.ok ? "text-ok" : "text-chilli"}`}>
             {note.text}
+            {/* A menu shows the cart beside the dishes. Search results don't, so they need a way on. */}
+            {note.ok && !onCart && (
+              <>
+                {" "}
+                <Link href="/checkout" className="font-semibold underline">
+                  Review order
+                </Link>
+              </>
+            )}
           </p>
         )}
         {conflict && (
-          <button type="button" className="btn-quiet mt-2" onClick={() => void add(true)} disabled={busy}>
+          <button type="button" className="btn-quiet mt-2 ml-6" onClick={() => void add(true)} disabled={busy}>
             Empty the cart and add this
           </button>
         )}
       </div>
       {!blockedReason && (
-        <button type="button" className="btn-quiet shrink-0" onClick={() => void add(false)} disabled={busy} aria-label={`Add ${dish.name}`}>
+        <button type="button" className="btn-quiet shrink-0 max-sm:px-4" onClick={() => void add(false)} disabled={busy} aria-label={`Add ${dish.name}`}>
           Add
         </button>
       )}

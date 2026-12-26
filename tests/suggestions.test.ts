@@ -1,8 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { momentIn, suggestFor } from "@/lib/moment";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { momentIn } from "@/lib/moment";
+import { suggestFor } from "@/lib/suggestions";
 import { makeUser, useTestDb } from "./setup";
 
 beforeAll(async () => void (await useTestDb()));
+beforeEach(() => vi.stubEnv("SUGGESTIONS", "on"));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

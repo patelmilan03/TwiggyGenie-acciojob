@@ -5,6 +5,7 @@ import type { Menu } from "../contracts";
 import { type Db, db, schema } from "../db";
 import { MAX_QUANTITY } from "../domain";
 import { CommerceError } from "../errors";
+import { momentIn } from "../moment";
 import { profileSchema, type User } from "../users";
 import { changeCartIn, lockCart, outOfArea, readCart } from "./cart";
 import { getMenu } from "./search";
@@ -130,6 +131,7 @@ export async function setGuestItem(code: string, input: z.output<typeof guestIte
   if (!dish) throw new CommerceError("NOT_FOUND", "That dish isn't on this menu.");
   if (quantity > 0) assertSafe(guest, dish);
 
+  const moment = await momentIn(host.city);
   await db().transaction(async (tx) => {
     await lockCart(tx, host.id);
     // Checked under the lock: the host may be placing the order or closing the link right now.
@@ -142,7 +144,7 @@ export async function setGuestItem(code: string, input: z.output<typeof guestIte
     // Only this friend's share changes. The rest of the line belongs to the host or other friends.
     const change = quantity - (before?.quantity ?? 0);
     const target = { dish_id, quantity: (line?.quantity ?? 0) + change, mode: "set" as const, replace_cart: false };
-    await changeCartIn(tx, host, target, (line?.forFriends ?? 0) + change).catch((error: unknown) => {
+    await changeCartIn(tx, host, target, moment, (line?.forFriends ?? 0) + change).catch((error: unknown) => {
       throw withoutHostDetails(error);
     });
 
