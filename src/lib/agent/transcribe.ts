@@ -8,13 +8,14 @@ const TIMEOUT_MS = 15_000;
 /**
  * Whisper copies the style and spelling of its prompt, so these sound like real
  * orders: Hinglish, with dishes from our menus. Groq allows 224 tokens at most,
- * and Hindi script uses them up quickly.
+ * and Hindi script uses them up quickly. On an unclear recording Whisper can
+ * repeat the prompt, so it must never contain a yes to an order.
  */
 const EXAMPLES: Record<SpokenLanguage, string> = {
   en:
-    "Bhaiya, do plate masala dosa aur ek idli sambar bhej do. Kuch teekha chahiye, 300 rupees ke andar. Zyada mirchi nahi. Haan, order kar do. " +
+    "Bhaiya, do plate masala dosa aur ek idli sambar chahiye. Kuch teekha dikhao, 300 rupees ke andar. Zyada mirchi mat daalna. " +
     "Pav bhaji, vada pav, pani puri, bhel puri, chole bhature, dal makhani, aloo paratha, kadai paneer, chilli paneer, jeera rice, rogan josh, biryani, gulab jamun, rasmalai.",
-  hi: "भैया, दो प्लेट मसाला डोसा और एक पनीर बिरयानी ऑर्डर कर दो। तीखा कम, 300 रुपये के अंदर। छोले भटूरे, गुलाब जामुन।",
+  hi: "भैया, दो प्लेट मसाला डोसा और एक पनीर बिरयानी चाहिए। तीखा कम, 300 रुपये के अंदर। छोले भटूरे, गुलाब जामुन।",
 };
 
 export const SPOKEN_LANGUAGES = ["en", "hi"] as const;
