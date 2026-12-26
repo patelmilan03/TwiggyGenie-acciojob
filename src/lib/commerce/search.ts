@@ -72,9 +72,11 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   }));
 
   const matchesText = ({ dish, restaurant }: Candidate) => {
-    const text = new Set(words(`${dish.name} ${restaurant.cuisine} ${restaurant.name}`));
-    const cuisine = new Set(words(restaurant.cuisine));
-    return terms.every((term) => text.has(term)) && cuisineTerms.every((term) => cuisine.has(term));
+    const cuisine = words(restaurant.cuisine);
+    const food = [...words(dish.name), ...cuisine];
+    // Many names mislead ("Biryani Express 31" sells desserts), so one word like "biryani" never matches a name.
+    const isNamed = terms.length > 1 && hasAll(words(restaurant.name), terms);
+    return (hasAll(food, terms) || isNamed) && hasAll(cuisine, cuisineTerms);
   };
 
   // Each step narrows the last, so the first one to reach zero is the reason nothing matched.
@@ -119,6 +121,8 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };
 
+const hasAll = (available: string[], wanted: string[]) => wanted.every((word) => available.includes(word));
+
 const quote = (text: string) => `"${text}"`;
 
 function foundAllergens(eater: { allergens: readonly Allergen[] } & Pick<User, "diet">, candidates: Candidate[]) {
@@ -153,9 +157,9 @@ function alternatives(everything: Candidate[], safety: Step[], wishes: Step[], t
 }
 
 function closedByName(everything: Candidate[], terms: string[]): string[] {
-  if (terms.length === 0) return [];
+  if (terms.length < 2) return [];
   const names = everything
-    .filter(({ restaurant }) => !restaurant.isOpen && terms.every((term) => words(restaurant.name).includes(term)))
+    .filter(({ restaurant }) => !restaurant.isOpen && hasAll(words(restaurant.name), terms))
     .map(({ restaurant }) => restaurant.name);
   return [...new Set(names)];
 }

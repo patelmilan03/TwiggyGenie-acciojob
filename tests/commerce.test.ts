@@ -47,6 +47,13 @@ describe("search", () => {
     expect(result.no_match_reason).toMatch(/Nothing in Bengaluru matches/);
   });
 
+  it("is not misled by a restaurant's name", async () => {
+    // "Biryani Express 31" in Bengaluru sells desserts.
+    const result = await searchRestaurants(await makeUser(), { query: "biryani" });
+    expect(result.restaurants).toEqual([]);
+    expect(result.no_match_reason).toMatch(/Nothing in Bengaluru matches/);
+  });
+
   it("names a closed restaurant and doesn't list it", async () => {
     const result = await searchRestaurants(await makeUser(), { query: "Spice Junction 13" });
     expect(result.closed_matches).toEqual(["Spice Junction 13"]);
