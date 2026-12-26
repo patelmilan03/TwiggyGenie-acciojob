@@ -195,6 +195,10 @@ describe("ordering", () => {
   });
 
   it("won't deliver to another city", async () => {
+    const elsewhere = await makeUser({ city: "Pune" });
+    expect((await add(elsewhere, "D0001")).warnings[0]).toMatch(/can't deliver to Pune/);
+    await expect(previewOrder(elsewhere)).rejects.toEqual(code("OUT_OF_DELIVERY_AREA"));
+
     const user = await makeUser();
     await add(user, "D0001");
     const moved = { ...user, city: "Pune" as const };

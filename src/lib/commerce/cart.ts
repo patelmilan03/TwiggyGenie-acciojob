@@ -172,19 +172,22 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange, frien
     throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
   }
 
-  if (restaurant.city !== user.city) throw outOfArea(user, restaurant);
+  const otherRestaurant = before.restaurant && before.restaurant.id !== restaurant.id ? before.restaurant : null;
+  // Never empty a cart for a dish that can't be delivered. With nothing to lose, the
+  // cart only warns and the preview refuses: the brief's tests add D0001 for a user in any city.
+  if (otherRestaurant && restaurant.city !== user.city) throw outOfArea(user, restaurant);
   const forFriends = friendsAsk ?? line?.forFriends ?? 0;
   assertLineSafe(user, { dish, quantity, forFriends });
   if (!restaurant.isOpen) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
   }
-  if (before.restaurant && before.restaurant.id !== restaurant.id) {
+  if (otherRestaurant) {
     if (!change.replace_cart) {
       throw new CommerceError(
         "CART_RESTAURANT_CONFLICT",
-        `The cart has dishes from ${before.restaurant.name}. One order can hold only one restaurant. ` +
+        `The cart has dishes from ${otherRestaurant.name}. One order can hold only one restaurant. ` +
           `Ask the user whether to empty it and order from ${restaurant.name}.`,
-        { cart_restaurant: before.restaurant.name, new_restaurant: restaurant.name },
+        { cart_restaurant: otherRestaurant.name, new_restaurant: restaurant.name },
       );
     }
     await clearCart(tx, user.id);

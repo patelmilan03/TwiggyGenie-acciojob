@@ -99,18 +99,18 @@ The host shares a link, and friends add dishes to the host's cart without an acc
 
 ## Choices and trade-offs
 
-| Choice                                                         | Why                                                                                 | Cost                                                                                 |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| One app, not separate services                                 | One deployment and one copy of the rules                                            | The parts can't scale separately                                                     |
-| Stateless MCP: a new server object per request                 | Works on any serverless instance                                                    | The server can't push messages to clients                                            |
-| Status worked out from elapsed time                            | No background worker, and nothing gets stuck                                        | Nothing happens at the moment a status changes. Live tracking checks every 5 seconds |
-| A simulated delivery takes 7 minutes                           | It can be watched in a demo                                                         | It doesn't match the quoted ETA                                                      |
-| ETA from straight-line distance at 25 km/h                     | No paid maps service                                                                | Real roads take longer                                                               |
-| Distance measured from each city's average restaurant location | We don't geocode addresses                                                          | Two addresses in one city get the same ETA                                           |
-| Opening hours are shown but not enforced                       | The dataset only bars restaurants with `is_open: false`, and tests may run at night | You can order outside the listed hours                                               |
-| No delivery fee                                                | The sample intents cap totals as low as ₹150                                        | Totals are simpler than in a real app                                                |
-| A dish from another city can be added, but not previewed       | The cart shows a warning first                                                      | The refusal comes one step late                                                      |
-| Neon, not Supabase                                             | See the [README](README.md#why-neon-and-not-supabase)                               | We handle sign-in ourselves                                                          |
+| Choice                                                         | Why                                                                                        | Cost                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| One app, not separate services                                 | One deployment and one copy of the rules                                                   | The parts can't scale separately                                                     |
+| Stateless MCP: a new server object per request                 | Works on any serverless instance                                                           | The server can't push messages to clients                                            |
+| Status worked out from elapsed time                            | No background worker, and nothing gets stuck                                               | Nothing happens at the moment a status changes. Live tracking checks every 5 seconds |
+| A simulated delivery takes 7 minutes                           | It can be watched in a demo                                                                | It doesn't match the quoted ETA                                                      |
+| ETA from straight-line distance at 25 km/h                     | No paid maps service                                                                       | Real roads take longer                                                               |
+| Distance measured from each city's average restaurant location | We don't geocode addresses                                                                 | Two addresses in one city get the same ETA                                           |
+| Opening hours are shown but not enforced                       | The dataset only bars restaurants with `is_open: false`, and tests may run at night        | You can order outside the listed hours                                               |
+| No delivery fee                                                | The sample intents cap totals as low as ₹150                                               | Totals are simpler than in a real app                                                |
+| A dish from another city can be added, but not previewed       | The cart warns. If it holds dishes from elsewhere, the dish is refused, so nothing is lost | The refusal comes one step late                                                      |
+| Neon, not Supabase                                             | See the [README](README.md#why-neon-and-not-supabase)                                      | We handle sign-in ourselves                                                          |
 
 ## What broke
 
