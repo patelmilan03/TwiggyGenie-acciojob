@@ -23,7 +23,7 @@ const OWN_KEY = "genie-own-key";
 const STARTERS = [
   "Something spicy under ₹300 in 30 minutes",
   "Kuch halka sa, zyada teekha nahi",
-  "Biryani for two",
+  "Masala dosa for two",
   "Surprise me with a dessert",
 ];
 
@@ -173,18 +173,23 @@ export default function Chat({ userId, name, suggestion }: Props) {
               className="field min-h-12"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Paneer biryani for two, not too spicy"
+              placeholder="Masala dosa for two"
               autoComplete="off"
               maxLength={1000}
               enterKeyHint="send"
             />
-            {!working && <VoiceButton onText={setInput} onDone={(text) => send(text, true)} />}
+            {/* A phone has room for only one of the two: the microphone until there is something to send. */}
+            {!working && (
+              <div className={input.trim() ? "max-sm:hidden" : ""}>
+                <VoiceButton onText={setInput} onDone={(text) => send(text, true)} />
+              </div>
+            )}
             {working ? (
               <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
                 Stop
               </button>
             ) : (
-              <button type="submit" className="btn-primary min-h-12" disabled={!input.trim()}>
+              <button type="submit" className="btn-primary min-h-12 max-sm:disabled:hidden" disabled={!input.trim()}>
                 Send
               </button>
             )}

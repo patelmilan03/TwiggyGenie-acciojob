@@ -1,6 +1,6 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, type ToolSet, type UIMessage } from "ai";
-import { CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
+import { agreedToSpend, CONFIRMATION_NEEDED, confirmableIds } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
@@ -45,7 +45,7 @@ export async function runGenie(options: RunOptions) {
   });
 
   try {
-    const tools = requireSeenPreview(await mcp.tools(), confirmableIds(messages));
+    const tools = guard(await mcp.tools(), messages, options.customer.budget);
     const result = streamText({
       model: createFallbackModel(candidates, { ownKey: Boolean(ownKey), onServed, cooldowns: ownKey ? undefined : cooldowns }),
       instructions: buildInstructions(options.customer, options.background),
@@ -75,17 +75,28 @@ export async function runGenie(options: RunOptions) {
   }
 }
 
-function requireSeenPreview(tools: ToolSet, allowed: Set<string>): ToolSet {
-  const place = tools.place_order;
-  if (!place?.execute) return tools;
-  const execute = place.execute;
+/** The chat's own rules on top of the server's: no order without a seen preview, and no higher limit without the customer. */
+function guard(tools: ToolSet, messages: UIMessage[], budget?: number | null): ToolSet {
+  const { place_order: place, preview_order: preview } = tools;
+  if (!place?.execute || !preview?.execute) throw new Error("The MCP server is missing an order tool");
+  const { execute: placeOrder } = place;
+  const { execute: previewOrder } = preview;
+  const allowed = confirmableIds(messages);
   return {
     ...tools,
     place_order: {
       ...place,
-      execute: async (input: { confirmation_id?: string }, context: Parameters<typeof execute>[1]) => {
-        if (input.confirmation_id && allowed.has(input.confirmation_id)) return execute(input, context);
+      execute: async (input: { confirmation_id?: string }, context: Parameters<typeof placeOrder>[1]) => {
+        if (input.confirmation_id && allowed.has(input.confirmation_id)) return placeOrder(input, context);
         return refusalOutput(CONFIRMATION_NEEDED);
+      },
+    },
+    preview_order: {
+      ...preview,
+      execute: async (input: { max_total?: number }, context: Parameters<typeof previewOrder>[1]) => {
+        const raised = budget && input.max_total && !agreedToSpend(messages, budget, input.max_total);
+        // With the usual budget the server refuses by itself, and says by how much the order is over.
+        return previewOrder(raised ? { ...input, max_total: budget } : input, context);
       },
     },
   } as ToolSet;

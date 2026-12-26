@@ -10,6 +10,7 @@ type Props = { cart: Cart | null; busy?: boolean; onChange: (cart: Cart) => void
 export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) {
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  if (busy && error) setError(undefined); // the customer has moved on to ordering or chatting
 
   async function setQuantity(dishId: string, quantity: number) {
     setSaving(true);

@@ -11,6 +11,8 @@ import type { Cart, Order, OrderPreview } from "@/lib/contracts";
 const sameItems = (a: Pick<Cart, "items" | "total">, b: Pick<Cart, "items" | "total">) =>
   a.total === b.total && JSON.stringify(a.items) === JSON.stringify(b.items);
 
+const showWhole = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
 /** Ordering without the chat. It uses the same preview and confirmation id as Genie. */
 export function Checkout({ initialCart, address }: { initialCart: Cart; address: string }) {
   const router = useRouter();
@@ -73,7 +75,7 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
         </p>
       )}
       {secondId ? (
-        <div role="alert" className="space-y-3 rounded-xl border-2 border-marigold bg-marigold-soft p-4">
+        <div ref={showWhole} role="alert" className="scroll-mb-6 space-y-3 rounded-xl border-2 border-marigold bg-marigold-soft p-4">
           <p>
             {overBudget && cart.budget !== null ? `This is ${rupees(cart.total - cart.budget)} over your usual budget.` : "This is a big order."} The total is{" "}
             <strong>{rupees(cart.total)}</strong>. Are you sure?

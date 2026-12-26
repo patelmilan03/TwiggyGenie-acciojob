@@ -20,6 +20,6 @@ describe("suggestions for the moment", () => {
 
   it("falls back to the time of day when the weather is mild or unknown", () => {
     expect(themeFor({ meal: "snack", weather: { celsius: 25, raining: false } }, "Pune").search).toEqual({ cuisine: "Street Food" });
-    expect(themeFor({ meal: "snack", weather: null }, "Pune").search).toEqual({ cuisine: "Street Food" });
+    expect(themeFor({ meal: "snack", weather: null }, "Pune")).toEqual({ line: "Evening snack time.", search: { cuisine: "Street Food" } });
   });
 });

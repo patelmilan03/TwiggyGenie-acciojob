@@ -60,7 +60,8 @@ export function themeFor({ meal, weather }: Moment, city: City): { line: string;
   if (weather?.raining) return { line: `It's raining in ${city}. Something hot and spicy?`, search: { min_spice: 4 } };
   if (weather && weather.celsius >= HOT) return { line: `It's ${weather.celsius}°C in ${city}. Something mild and easy?`, search: { max_spice: 1 } };
   if (weather && weather.celsius <= COLD) return { line: `It's ${weather.celsius}°C in ${city}. Something to warm you up?`, search: { min_spice: 3 } };
-  return BY_MEAL[meal];
+  const { line, search } = BY_MEAL[meal];
+  return { line: weather ? `${weather.celsius}°C in ${city}. ${line}` : line, search };
 }
 
 /** Up to three real dishes that suit the moment, the profile and the budget. */

@@ -24,6 +24,26 @@ export function confirmableIds(messages: UIMessage[]): Set<string> {
   return ids;
 }
 
+/**
+ * Whether the customer has agreed to spend this much. A limit within the
+ * budget is always fine. Above it, the customer must have named the amount, or
+ * have replied after being told that the order is over the budget.
+ *
+ * Without this, the model could raise max_total by itself to avoid a refusal.
+ */
+export function agreedToSpend(messages: UIMessage[], budget: number, maxTotal: number): boolean {
+  if (maxTotal <= budget) return true;
+  const lastUser = messages.findLastIndex((m) => m.role === "user");
+  return messages.slice(0, lastUser + 1).some(({ role, parts }) =>
+    parts.some((part) => {
+      if (role === "user") return part.type === "text" && amountsIn(part.text).includes(maxTotal);
+      return "output" in part && readToolOutput(part.output).refusal?.code === "OVER_BUDGET";
+    }),
+  );
+}
+
+const amountsIn = (text: string) => (text.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? []).map(Number);
+
 export const CONFIRMATION_NEEDED: Refusal = {
   code: "USER_CONFIRMATION_NEEDED",
   message:

@@ -1,7 +1,7 @@
 import type { LanguageModelV4, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { APICallError, type UIMessage } from "ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { confirmableIds } from "./confirmation-gate";
+import { agreedToSpend, confirmableIds } from "./confirmation-gate";
 import { GenieError, parseError, serializeError } from "./errors";
 import { createFallbackModel } from "./fallback-model";
 import { ownKeySchema } from "./own-key";
@@ -175,6 +175,20 @@ describe("confirmation gate", () => {
   it("finds the second id of a high-value order", () => {
     const refused = tool(refusalOutput({ code: "SECOND_CONFIRMATION_REQUIRED", message: "Ask again", details: { confirmation_id: "c2" } }));
     expect(confirmableIds([user("yes"), refused, user("yes, go on")]).has("c2")).toBe(true);
+  });
+});
+
+describe("spending above the budget", () => {
+  const say = (role: "user" | "assistant", ...parts: unknown[]) => ({ id: role, role, parts }) as UIMessage;
+  const words = (text: string) => say("user", { type: "text", text });
+  const refused = say("assistant", { type: "dynamic-tool", state: "output-available", output: refusalOutput({ code: "OVER_BUDGET", message: "Too much" }) });
+
+  it("needs the customer to name the amount or answer a budget warning", () => {
+    expect(agreedToSpend([words("make it two")], 500, 544)).toBe(false);
+    expect(agreedToSpend([words("make it two")], 500, 400)).toBe(true);
+    expect(agreedToSpend([words("biryani, up to ₹1,000")], 500, 1000)).toBe(true);
+    expect(agreedToSpend([words("make it two"), refused], 500, 544)).toBe(false);
+    expect(agreedToSpend([words("make it two"), refused, words("fine")], 500, 544)).toBe(true);
   });
 });
 
