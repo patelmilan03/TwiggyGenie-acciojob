@@ -9,7 +9,7 @@ import { momentIn } from "@/lib/moment";
 import { rateLimit } from "@/lib/rate-limit";
 import { currentUser, sessionToken } from "@/lib/session";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const MAX_BODY_CHARS = 500_000;
 const MAX_MESSAGES = 30;

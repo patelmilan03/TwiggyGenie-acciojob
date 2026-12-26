@@ -5,9 +5,8 @@ import { type Db, db, schema } from "../db";
 import { CONFIRMATION_TTL_MINUTES, HIGH_VALUE_LIMIT } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
-import { type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, readCart } from "./cart";
+import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, readCart } from "./cart";
 import { CANCEL_WINDOW_SECONDS, orderHistory } from "./lifecycle";
-import { assertSafe } from "./safety";
 
 const { confirmations, orderItems, orders, restaurants, users } = schema;
 
@@ -29,7 +28,7 @@ function assertOrderable(user: User, contents: CartContents): ReadyCart {
       `${restaurant.name} is in ${restaurant.city} and can't deliver to ${user.city}.`,
     );
   }
-  for (const { dish } of lines) assertSafe(user, dish);
+  for (const line of lines) assertLineSafe(user, line);
   return { restaurant, lines, total: cartTotal(lines), eta };
 }
 

@@ -38,6 +38,15 @@ export function HostPanel({ restaurantId, onCart }: { restaurantId: string; onCa
     }
   }
 
+  async function stop() {
+    try {
+      setGroup(await api<GroupView>(`/api/groups/${code}`, "DELETE"));
+      setNote("Sharing stopped. Dishes already added stay in your cart.");
+    } catch (e) {
+      setNote(messageOf(e));
+    }
+  }
+
   async function copy(link: string) {
     try {
       await navigator.clipboard.writeText(link);
@@ -55,7 +64,7 @@ export function HostPanel({ restaurantId, onCart }: { restaurantId: string; onCa
       </h2>
       {!code ? (
         <>
-          <p className="mt-1 text-sm text-muted">Share a link and let friends add dishes to this cart. You place the order.</p>
+          <p className="mt-1 text-sm text-muted">Share a link and let friends add dishes to this cart. Their dishes follow their own diet and allergies, and you place the order.</p>
           <button type="button" className="btn-quiet mt-3 w-full" onClick={() => void start()}>
             Create a group link
           </button>
@@ -65,6 +74,9 @@ export function HostPanel({ restaurantId, onCart }: { restaurantId: string; onCa
           <p className="mt-1 text-sm break-all">{link}</p>
           <button type="button" className="btn-quiet mt-3 w-full" onClick={() => void copy(link)}>
             Copy link
+          </button>
+          <button type="button" className="mt-1 min-h-9 text-sm text-muted underline underline-offset-4" onClick={() => void stop()}>
+            Stop sharing
           </button>
           {group && group.items.length > 0 ? <GroupList group={group} /> : <p className="mt-3 text-sm text-muted">Waiting for friends to add dishes…</p>}
         </>

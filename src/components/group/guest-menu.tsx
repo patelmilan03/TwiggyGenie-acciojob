@@ -80,13 +80,13 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
   }
 
   const dishes = menu.dishes.filter(
-    (dish) => dish.suitable && !unsuitableReason(guest, { name: dish.name, vegType: dish.veg_type, jainFriendly: dish.jain_friendly, allergens: dish.allergens as Allergen[] }),
+    (dish) => !unsuitableReason(guest, { name: dish.name, vegType: dish.veg_type, jainFriendly: dish.jain_friendly, allergens: dish.allergens as Allergen[] }),
   );
   return (
     <>
       {title}
       <p className="mt-4 rounded-lg bg-leaf-soft px-4 py-3">
-        Hi {guest.name}. These {dishes.length} of {menu.dishes.length} dishes fit both you and {group.host_name}.
+        Hi {guest.name}. These {dishes.length} of {menu.dishes.length} dishes fit you.
       </p>
       <GroupList group={group} />
       {error && (

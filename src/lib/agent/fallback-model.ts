@@ -16,11 +16,16 @@ type Options = {
   /** Models to skip until a time in ms. Shared between requests on one server instance. */
   cooldowns?: Map<string, number>;
   now?: () => number;
+  /** How long a model may take to start answering before the next one is tried. */
+  patienceMs?: number;
 };
 
 const DEFAULT_COOLDOWN_MS = 60_000;
 const MAX_COOLDOWN_MS = 60 * 60_000;
 const NOT_FOUND = 404;
+const PATIENCE_MS = 12_000;
+
+class SlowModelError extends Error {}
 
 /**
  * One model that tries several in order.
@@ -30,22 +35,23 @@ const NOT_FOUND = 404;
  * results so far, so finished tool calls such as add_to_cart are never repeated.
  */
 export function createFallbackModel(candidates: Candidate[], options: Options = {}): LanguageModelV4 {
-  const { ownKey = false, onServed, cooldowns = new Map<string, number>(), now = Date.now } = options;
+  const { ownKey = false, onServed, cooldowns = new Map<string, number>(), now = Date.now, patienceMs = PATIENCE_MS } = options;
 
-  async function attempt<T>(call: (model: LanguageModelV4) => PromiseLike<T>, signal?: AbortSignal): Promise<T> {
+  async function attempt<T>(call: (model: LanguageModelV4, signal: AbortSignal) => PromiseLike<T>, signal?: AbortSignal): Promise<T> {
     const failures: { model: string; error: unknown }[] = [];
     const ready = candidates.filter((c) => (cooldowns.get(c.id) ?? 0) <= now());
     // If everything is cooling down, try anyway: the limit may have reset early.
     for (const { id, model } of ready.length > 0 ? ready : candidates) {
       try {
-        const result = await call(model);
+        const result = await withPatience(call, model, patienceMs, signal);
         cooldowns.delete(id);
         onServed?.(id);
         return result;
       } catch (error) {
         if (signal?.aborted) throw error;
         failures.push({ model: id, error });
-        if (isRateLimit(error)) cooldowns.set(id, now() + cooldownFor(error));
+        console.warn(`[genie] ${id} skipped:`, error instanceof SlowModelError ? "too slow" : (statusOf(error) ?? "failed"));
+        if (isRateLimit(error) || error instanceof SlowModelError) cooldowns.set(id, now() + cooldownFor(error));
         // A renamed or retired model won't come back soon, so don't pay for a failed call on every step.
         else if (statusOf(error) === NOT_FOUND) cooldowns.set(id, now() + MAX_COOLDOWN_MS);
       }
@@ -60,10 +66,32 @@ export function createFallbackModel(candidates: Candidate[], options: Options = 
     provider: "twiggy-fallback",
     modelId: candidates.map((c) => c.id).join(" > ") || "none",
     supportedUrls: {},
-    doGenerate: (call: LanguageModelV4CallOptions) => attempt((m) => m.doGenerate(call), call.abortSignal),
+    doGenerate: (call: LanguageModelV4CallOptions) => attempt((m, abortSignal) => m.doGenerate({ ...call, abortSignal }), call.abortSignal),
     doStream: (call: LanguageModelV4CallOptions) =>
-      attempt(async (m) => waitForContent(await m.doStream(call)), call.abortSignal),
+      attempt(async (m, abortSignal) => waitForContent(await m.doStream({ ...call, abortSignal })), call.abortSignal),
   };
+}
+
+/** Gives up on a model that hasn't started answering in time. Once it has started, it may take as long as it needs. */
+async function withPatience<T>(
+  call: (model: LanguageModelV4, signal: AbortSignal) => PromiseLike<T>,
+  model: LanguageModelV4,
+  patienceMs: number,
+  signal?: AbortSignal,
+): Promise<T> {
+  const slow = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooSlow = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new SlowModelError());
+      slow.abort();
+    }, patienceMs);
+  });
+  try {
+    return await Promise.race([call(model, signal ? AbortSignal.any([signal, slow.signal]) : slow.signal), tooSlow]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

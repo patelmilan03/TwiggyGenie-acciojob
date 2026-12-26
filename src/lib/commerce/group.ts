@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import type { Menu } from "../contracts";
-import { db, schema } from "../db";
+import { type Db, db, schema } from "../db";
 import { MAX_QUANTITY } from "../domain";
 import { CommerceError } from "../errors";
 import { profileSchema, type User } from "../users";
@@ -55,12 +55,33 @@ export async function startGroup(host: User, restaurantId: string): Promise<Grou
   return viewGroup(code);
 }
 
+/** Closes the host's own link early. Dishes that friends already added stay in the cart. */
+export async function stopGroup(host: User, code: string): Promise<GroupView> {
+  await db().transaction(async (tx) => {
+    await lockCart(tx, host.id);
+    await tx
+      .update(groupOrders)
+      .set({ expiresAt: new Date() })
+      .where(and(eq(groupOrders.code, code), eq(groupOrders.hostId, host.id)));
+  });
+  return viewGroup(code);
+}
+
+/** The cart's own messages can name the host's allergies or another restaurant, which a friend shouldn't see. */
+function withoutHostDetails(error: unknown): unknown {
+  if (!(error instanceof CommerceError)) return error;
+  if (["ALLERGEN_CONFLICT", "DIET_CONFLICT", "CART_RESTAURANT_CONFLICT"].includes(error.code)) {
+    return new CommerceError(error.code, "Not available in this group order right now.");
+  }
+  return error;
+}
+
 type GroupRow = typeof groupOrders.$inferSelect;
 
 /** A link stops working when it expires or when the host has placed the order. */
-async function isOpen(group: GroupRow): Promise<boolean> {
+async function isOpen(group: GroupRow, tx: Db = db()): Promise<boolean> {
   if (group.expiresAt <= new Date()) return false;
-  const [placed] = await db()
+  const [placed] = await tx
     .select({ id: orders.id })
     .from(orders)
     .where(and(eq(orders.userId, group.hostId), gt(orders.placedAt, group.createdAt)))
@@ -90,21 +111,21 @@ export async function viewGroup(code: string): Promise<GroupView> {
   return { code, host_name: host.name.split(" ")[0], open: await isOpen(group), items };
 }
 
-/** The menu with 'suitable' set for the host. The friend's own diet is applied on top, in the page and again below. */
+/** The menu without anything about the host's diet. The friend's own diet is applied in the page and again below. */
 export async function groupMenu(code: string): Promise<Menu> {
   const { group, host } = await findGroup(code);
   const menu = await getMenu(host, group.restaurantId);
-  return { ...menu, dishes: menu.dishes.map((dish) => ({ ...dish, reason: dish.suitable ? null : "Not available in this group order" })) };
+  return { ...menu, dishes: menu.dishes.map((dish) => ({ ...dish, suitable: true, reason: null })) };
 }
 
 /**
- * Sets how many of a dish a friend wants, in the host's cart. The dish must be
- * safe for the friend and for the host, so the normal checks on the host's
- * order need no exception. The host still previews and confirms.
+ * Sets how many of a dish a friend wants, in the host's cart. The dish is checked
+ * against the friend's diet and allergens, not the host's. These portions are
+ * recorded as the friend's, so the host still can't add more of a dish that the
+ * host can't eat. The host still previews and confirms.
  */
 export async function setGuestItem(code: string, input: z.output<typeof guestItemSchema>): Promise<GroupView> {
   const { group, host } = await findGroup(code);
-  if (!(await isOpen(group))) throw new CommerceError("NOT_FOUND", "This group order is closed.");
   const { guest, dish_id, quantity } = input;
 
   const [dish] = await db().select().from(dishes).where(and(eq(dishes.id, dish_id), eq(dishes.restaurantId, group.restaurantId)));
@@ -113,13 +134,19 @@ export async function setGuestItem(code: string, input: z.output<typeof guestIte
 
   await db().transaction(async (tx) => {
     await lockCart(tx, host.id);
+    // Checked under the lock: the host may be placing the order or closing the link right now.
+    const [current] = await tx.select().from(groupOrders).where(eq(groupOrders.code, code));
+    if (!(await isOpen(current, tx))) throw new CommerceError("NOT_FOUND", "This group order is closed.");
     const mine = and(eq(groupItems.code, code), eq(groupItems.guestId, guest.id), eq(groupItems.dishId, dish_id));
     const [before] = await tx.select().from(groupItems).where(mine);
     const { lines } = await readCart(tx, host.id);
-    const inCart = lines.find((line) => line.dish.id === dish_id)?.quantity ?? 0;
-    // Only this friend's share changes. The host may have removed the dish meanwhile, so never go below zero.
-    const target = Math.max(0, inCart + quantity - (before?.quantity ?? 0));
-    await changeCartIn(tx, host, { dish_id, quantity: target, mode: "set", replace_cart: false });
+    const line = lines.find((line) => line.dish.id === dish_id);
+    // Only this friend's share changes. The rest of the line belongs to the host or other friends.
+    const change = quantity - (before?.quantity ?? 0);
+    const target = { dish_id, quantity: (line?.quantity ?? 0) + change, mode: "set" as const, replace_cart: false };
+    await changeCartIn(tx, host, target, (line?.forFriends ?? 0) + change).catch((error: unknown) => {
+      throw withoutHostDetails(error);
+    });
 
     if (quantity === 0) await tx.delete(groupItems).where(mine);
     else {

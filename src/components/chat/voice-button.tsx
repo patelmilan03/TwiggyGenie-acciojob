@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { stopSpeaking } from "./speech";
 import { readTab, writeTab } from "./storage";
 
 /** The parts of the browser's speech API we use. TypeScript doesn't ship types for it. */
@@ -48,6 +49,7 @@ export function VoiceButton({ onText, onDone }: Props) {
       active.current?.stop();
       return;
     }
+    stopSpeaking(); // or the microphone would hear Genie
     const recognition = new Recognizer!();
     let heard = "";
     recognition.lang = language;

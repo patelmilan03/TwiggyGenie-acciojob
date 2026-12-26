@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Cart } from "../contracts";
 import { type Db, db, schema } from "../db";
 import { MAX_QUANTITY } from "../domain";
@@ -7,11 +7,12 @@ import type { User } from "../users";
 import { etaMinutes } from "./geo";
 import { assertSafe, unsuitableReason } from "./safety";
 
-const { cartItems, carts, dishes, restaurants } = schema;
+const { cartItems, carts, dishes, groupItems, groupOrders, restaurants } = schema;
 
 export type CartContents = {
   restaurant: typeof restaurants.$inferSelect | null;
-  lines: { dish: typeof dishes.$inferSelect; quantity: number }[];
+  /** forFriends counts the portions that friends added in a group order, each checked against the friend's own profile. */
+  lines: { dish: typeof dishes.$inferSelect; quantity: number; forFriends: number }[];
 };
 
 /**
@@ -29,16 +30,50 @@ export async function readCart(tx: Db, userId: string): Promise<CartContents> {
     .from(carts)
     .innerJoin(restaurants, eq(restaurants.id, carts.restaurantId))
     .where(eq(carts.userId, userId));
+  const friends = tx
+    .select({ dishId: groupItems.dishId, quantity: sql<number>`sum(${groupItems.quantity})::int`.as("friends_quantity") })
+    .from(groupItems)
+    .innerJoin(groupOrders, eq(groupOrders.code, groupItems.code))
+    .where(eq(groupOrders.hostId, userId))
+    .groupBy(groupItems.dishId)
+    .as("friends");
   const lines = await tx
-    .select({ dish: dishes, quantity: cartItems.quantity })
+    .select({ dish: dishes, quantity: cartItems.quantity, forFriends: sql<number>`coalesce(${friends.quantity}, 0)` })
     .from(cartItems)
     .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
+    .leftJoin(friends, eq(friends.dishId, cartItems.dishId))
     .where(eq(cartItems.userId, userId))
     .orderBy(asc(cartItems.addedAt), asc(cartItems.dishId));
   return { restaurant: cart?.restaurant ?? null, lines };
 }
 
+const itemsOfHost = (tx: Db, userId: string) =>
+  inArray(groupItems.code, tx.select({ code: groupOrders.code }).from(groupOrders).where(eq(groupOrders.hostId, userId)));
+
+/**
+ * The account holder must be able to eat every portion that isn't a friend's.
+ * Without a group order, that is every portion.
+ */
+export function assertLineSafe(user: User, { dish, quantity, forFriends }: CartContents["lines"][number]) {
+  if (quantity > forFriends) assertSafe(user, dish);
+}
+
+/** When the host lowers a dish, friends' shares shrink with it, so a friend can only ever take away portions a friend added. */
+async function trimFriends(tx: Db, userId: string, dishId: string, quantity: number) {
+  const mine = and(itemsOfHost(tx, userId), eq(groupItems.dishId, dishId));
+  let left = quantity;
+  for (const share of await tx.select().from(groupItems).where(mine)) {
+    const row = and(eq(groupItems.code, share.code), eq(groupItems.guestId, share.guestId), eq(groupItems.dishId, dishId));
+    const keep = Math.min(share.quantity, left);
+    left -= keep;
+    if (keep === 0) await tx.delete(groupItems).where(row);
+    else await tx.update(groupItems).set({ quantity: keep }).where(row);
+  }
+}
+
+/** Friends' shares go with the cart, so an old share can never vouch for a dish in a later order. */
 export async function clearCart(tx: Db, userId: string) {
+  await tx.delete(groupItems).where(itemsOfHost(tx, userId));
   await tx.delete(cartItems).where(eq(cartItems.userId, userId));
   await tx.update(carts).set({ restaurantId: null }).where(eq(carts.userId, userId));
 }
@@ -71,9 +106,14 @@ function toCart(user: User, contents: CartContents): Cart {
     warnings.push(`${restaurant.name} is in ${restaurant.city} and can't deliver to ${user.city}.`);
   }
   // The profile may have changed since a dish was added.
-  for (const { dish } of lines) {
+  for (const { dish, quantity, forFriends } of lines) {
     const reason = unsuitableReason(user, dish);
-    if (reason) warnings.push(`${dish.name}: ${reason}. Remove it before ordering.`);
+    if (!reason) continue;
+    warnings.push(
+      quantity > forFriends
+        ? `${dish.name}: ${reason}. Remove it before ordering.`
+        : `${dish.name} is only for your friends. ${reason}.`,
+    );
   }
   if (user.budget !== null && total > user.budget) warnings.push(`₹${total} is over the ₹${user.budget} budget.`);
 
@@ -97,11 +137,15 @@ export async function changeCart(user: User, change: CartChange): Promise<Cart> 
   return db().transaction((tx) => changeCartIn(tx, user, change));
 }
 
-/** The same change inside a transaction that the caller already has open. */
-export async function changeCartIn(tx: Db, user: User, change: CartChange): Promise<Cart> {
+/**
+ * The same change inside a transaction that the caller already has open.
+ * friendsAsk is how many portions of the dish friends will have after the change.
+ */
+export async function changeCartIn(tx: Db, user: User, change: CartChange, friendsAsk?: number): Promise<Cart> {
   await lockCart(tx, user.id);
   const before = await readCart(tx, user.id);
-  const current = before.lines.find(({ dish }) => dish.id === change.dish_id)?.quantity ?? 0;
+  const line = before.lines.find(({ dish }) => dish.id === change.dish_id);
+  const current = line?.quantity ?? 0;
   const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
 
   const [found] = await tx
@@ -117,6 +161,7 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange): Prom
     await tx
       .delete(cartItems)
       .where(sql`${cartItems.userId} = ${user.id} and ${cartItems.dishId} = ${change.dish_id}`);
+    await tx.delete(groupItems).where(and(itemsOfHost(tx, user.id), eq(groupItems.dishId, change.dish_id)));
     if (before.lines.every(({ dish }) => dish.id === change.dish_id)) await clearCart(tx, user.id);
     return toCart(user, await readCart(tx, user.id));
   }
@@ -124,7 +169,8 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange): Prom
     throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
   }
 
-  assertSafe(user, dish);
+  const forFriends = friendsAsk ?? line?.forFriends ?? 0;
+  assertLineSafe(user, { dish, quantity, forFriends });
   if (!restaurant.isOpen) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
   }
@@ -140,6 +186,7 @@ export async function changeCartIn(tx: Db, user: User, change: CartChange): Prom
     await clearCart(tx, user.id);
   }
 
+  if (quantity < forFriends) await trimFriends(tx, user.id, dish.id, quantity);
   await tx.update(carts).set({ restaurantId: restaurant.id }).where(eq(carts.userId, user.id));
   await tx
     .insert(cartItems)

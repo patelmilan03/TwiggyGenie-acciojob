@@ -77,6 +77,18 @@ describe("fallback model", () => {
     expect(await text((await chain.doStream(call)).stream)).toBe("hello");
   });
 
+  it("moves on when a model never starts answering", async () => {
+    const silent = { ...model(hello), doStream: vi.fn(() => new Promise(() => {})) } as unknown as LanguageModelV4;
+    const chain = createFallbackModel(
+      [
+        { id: "silent", model: silent },
+        { id: "groq", model: model(hello) },
+      ],
+      { patienceMs: 10 },
+    );
+    expect(await text((await chain.doStream(call)).stream)).toBe("hello");
+  });
+
   it("tries a model that doesn't exist only once an hour", async () => {
     const missing = model(apiError(404));
     const chain = createFallbackModel([

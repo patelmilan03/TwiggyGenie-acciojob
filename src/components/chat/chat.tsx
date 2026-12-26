@@ -16,6 +16,7 @@ import { OwnKeyDialog, OwnKeyNote } from "./own-key-panel";
 import { readTab, writeTab } from "./storage";
 import { SuggestionCard } from "./suggestion-card";
 import { toolRuns } from "./tool-result";
+import { speak, stopSpeaking } from "./speech";
 import { VoiceButton } from "./voice-button";
 
 const OWN_KEY = "genie-own-key";
@@ -37,17 +38,26 @@ export default function Chat({ userId, name, suggestion }: Props) {
   const [transport] = useState(() => new DefaultChatTransport<GenieMessage>({ api: "/api/chat" }));
   const end = useRef<HTMLDivElement>(null);
   const keyDialog = useRef<HTMLDialogElement>(null);
+  const spoken = useRef(false); // the last message was spoken, so the answer is too
   const cartSheet = useRef<HTMLDialogElement>(null);
 
   const { messages, sendMessage, regenerate, setMessages, status, error, stop, clearError } = useChat<GenieMessage>({
     id: chatKey,
     messages: initialMessages,
     transport,
-    onFinish: ({ messages: all }) => writeTab(chatKey, all),
+    onFinish: ({ message, messages: all, isAbort, isError }) => {
+      writeTab(chatKey, all);
+      if (spoken.current && !isAbort && !isError) speak(message.parts.map((part) => (part.type === "text" ? part.text : "")).join(" "));
+    },
   });
+
+  useEffect(() => stopSpeaking, []);
 
   const working = status === "submitted" || status === "streaming";
   const problem = parseError(error);
+  const latest = messages.at(-1);
+  // The server adds the timing last, so a reply without it was cut off.
+  const cutOff = status === "ready" && latest !== undefined && !latest.metadata?.latencyMs;
   const needsKey = problem !== undefined && problem.code !== "INTERNAL";
 
   const refreshCart = useCallback(() => {
@@ -65,9 +75,11 @@ export default function Chat({ userId, name, suggestion }: Props) {
 
   const optionsFor = (key: OwnKey | null) => ({ body: key ? { ownKey: key } : {} });
 
-  function send(text: string) {
+  function send(text: string, bySpeech = false) {
     const trimmed = text.trim();
     if (!trimmed || working) return;
+    stopSpeaking();
+    spoken.current = bySpeech;
     clearError();
     void sendMessage({ text: trimmed }, optionsFor(ownKey));
     setInput("");
@@ -109,7 +121,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
               <p className="mt-3 text-lg text-muted">
                 Say it however you like. I check every dish against your diet and allergens, and I never order without your yes.
               </p>
-              {suggestion && <SuggestionCard suggestion={suggestion} onPick={send} />}
+              {suggestion && <SuggestionCard suggestion={suggestion} onPick={(text) => send(text)} />}
               <ul className="mt-6 flex flex-wrap gap-2">
                 {STARTERS.map((starter) => (
                   <li key={starter}>
@@ -122,12 +134,12 @@ export default function Chat({ userId, name, suggestion }: Props) {
             </div>
           )}
           {messages.map((message, i) => (
-            <Message key={message.id} message={message} last={i === messages.length - 1} working={working} onAnswer={send} />
+            <Message key={message.id} message={message} last={i === messages.length - 1} working={working} onAnswer={(text) => send(text)} />
           ))}
           {status === "submitted" && <p className="text-muted">Genie is thinking…</p>}
-          {problem && (
+          {(problem || cutOff) && (
             <div role="alert" className="my-4 max-w-md space-y-3 rounded-xl bg-chilli-soft p-4">
-              <p>{problem.message}</p>
+              <p>{problem?.message ?? "Genie didn't finish that reply. Your cart is safe, so please try again."}</p>
               <button type="button" className="btn-quiet" onClick={() => void regenerate(optionsFor(ownKey))}>
                 Try again
               </button>
@@ -166,7 +178,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
               maxLength={1000}
               enterKeyHint="send"
             />
-            {!working && <VoiceButton onText={setInput} onDone={send} />}
+            {!working && <VoiceButton onText={setInput} onDone={(text) => send(text, true)} />}
             {working ? (
               <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
                 Stop
