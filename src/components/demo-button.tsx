@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
+import { rupees } from "@/components/format";
 import { DEMO_LOGIN } from "@/lib/demo";
+
+/** What is in the demo account, from DEMO_LOGIN. */
+export const DEMO_SUMMARY = `The demo account is vegetarian, avoids ${DEMO_LOGIN.allergens.join(" and ")}s and has a ${rupees(DEMO_LOGIN.budget)} budget. No sign‑up needed.`;
 
 /** Signs the visitor in to a fresh copy of the demo account and opens the chat. */
 export function DemoButton({ className }: { className: string }) {

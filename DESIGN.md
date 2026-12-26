@@ -28,6 +28,12 @@ Baloo 2 for headings and totals, Mukta for everything else. Both were drawn in I
 
 A dish that joins the cart drops the last few pixels onto the stack. On a phone, the orange base stays at the bottom of the chat and of menus (`cart-bar`), so the total is always in reach.
 
+On the landing, login and sign-up pages the tiffin stands on an edge and stacks itself up once, from the base (`stacking`).
+
+## Landing page
+
+One example order runs down the page. The tiffin holds it, then each promise is the next message, answered in the server's own words. Its dishes, prices and time come from the dataset, so check them if the data changes.
+
 ## Layout
 
 - From 1024 px: a teal menu on the left with the customer's diet, allergies and budget, the page in the middle, the cart on the right.
