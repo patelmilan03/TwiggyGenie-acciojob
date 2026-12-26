@@ -1,12 +1,21 @@
 import { CommerceError } from "../errors";
 
-/** Two models with separate free limits. */
-const MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"];
+/** Two models with separate free limits, the more accurate one first. */
+const MODELS = ["whisper-large-v3", "whisper-large-v3-turbo"];
 const FILE_TYPES: Record<string, string> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
 const MAX_BYTES = 1_000_000; // far more than the 20 seconds that the chat records
 const TIMEOUT_MS = 15_000;
-/** Helps with words that a speech model rarely hears. */
-const VOCABULARY = "Masala dosa, idli sambar, paneer tikka, chilli paneer, biryani, jeera rice, chole bhature, gulab jamun, teekha, do plate.";
+/**
+ * Whisper copies the style and spelling of its prompt, so these sound like real
+ * orders: Hinglish, with dishes from our menus. Groq allows 224 tokens at most,
+ * and Hindi script uses them up quickly.
+ */
+const EXAMPLES: Record<SpokenLanguage, string> = {
+  en:
+    "Bhaiya, do plate masala dosa aur ek idli sambar bhej do. Kuch teekha chahiye, 300 rupees ke andar. Zyada mirchi nahi. Haan, order kar do. " +
+    "Pav bhaji, vada pav, pani puri, bhel puri, chole bhature, dal makhani, aloo paratha, kadai paneer, chilli paneer, jeera rice, rogan josh, biryani, gulab jamun, rasmalai.",
+  hi: "भैया, दो प्लेट मसाला डोसा और एक पनीर बिरयानी ऑर्डर कर दो। तीखा कम, 300 रुपये के अंदर। छोले भटूरे, गुलाब जामुन।",
+};
 
 export const SPOKEN_LANGUAGES = ["en", "hi"] as const;
 export type SpokenLanguage = (typeof SPOKEN_LANGUAGES)[number];
@@ -24,7 +33,7 @@ export async function transcribe(recording: Blob, language: SpokenLanguage): Pro
     form.set("file", recording, `order.${extension}`);
     form.set("model", model);
     form.set("language", language);
-    form.set("prompt", VOCABULARY);
+    form.set("prompt", EXAMPLES[language]);
     form.set("temperature", "0");
     const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",

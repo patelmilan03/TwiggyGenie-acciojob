@@ -46,6 +46,8 @@ it("sends the recording and its language to Groq, and returns the words", async 
   expect(await send(webm, "hi")).toEqual({ status: 200, data: { text: "Do plate masala dosa" } });
   const form = fetch.mock.calls[0][1].body;
   expect(form.get("language")).toBe("hi");
+  expect(form.get("model")).toBe("whisper-large-v3");
+  expect(form.get("prompt")).toMatch(/मसाला डोसा/);
   expect((form.get("file") as File).name).toBe("order.webm");
 });
 
