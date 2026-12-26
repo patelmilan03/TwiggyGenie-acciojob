@@ -88,9 +88,9 @@ erDiagram
 
 ## Group orders
 
-The host shares a link, and friends add dishes to the host's cart without an account. The link closes after three hours, or when the host places an order.
+The host shares a link, and friends add dishes to the host's cart without an account. The link closes after three hours, when the host places an order, or when the host stops sharing.
 
-- Each dish must be safe for both the friend who picks it and the host. The host's order then passes the usual checks with no exceptions.
+- Each dish is checked against the friend who eats it, not the host, so mixed groups can order together. The app records how many portions are the friends'. Every other portion must still be safe for the host, at preview and again when ordering.
 - Friends see first names and dishes, never the host's address, email or allergies.
 - Only the host can preview and confirm.
 
