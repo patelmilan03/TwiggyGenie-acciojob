@@ -48,6 +48,13 @@ describe("search", () => {
     expect(result.no_match_reason).toMatch(/Nothing in Bengaluru matches/);
   });
 
+  it("refuses an allergy or ingredient it can't check", async () => {
+    const user = await makeUser();
+    for (const query of ["noodles without mustard", "I am allergic to sesame, noodles"]) {
+      await expect(searchRestaurants(user, { query })).rejects.toEqual(code("INVALID_INPUT"));
+    }
+  });
+
   it("is not misled by a restaurant's name", async () => {
     // "Biryani Express 31" in Bengaluru sells desserts.
     const result = await searchRestaurants(await makeUser(), { query: "biryani" });

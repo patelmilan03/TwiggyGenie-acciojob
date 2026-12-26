@@ -55,6 +55,13 @@ describe("sentence-like searches", () => {
     ["non veg biryani", { terms: ["biryani"], vegOnly: false }],
     ["noodles without chicken", { terms: ["noodle"], unwanted: ["chicken"] }],
     ["Spice House 7", { terms: ["spice", "house"], nameTerms: ["spice", "house", "7"] }],
+    ["dosa under ₹1,000", { terms: ["dosa"], maxPrice: 1000 }],
+    ["paneer no more than 200", { terms: ["paneer"], maxPrice: 200 }],
+    ["paneer, no peanuts, dairy or gluten", { terms: ["paneer"], excludeAllergens: ["peanut", "dairy", "gluten"] }],
+    ["I can't eat peanuts, noodles", { terms: ["noodle"], excludeAllergens: ["peanut"] }],
+    ["peanut allergy, something spicy", { terms: [], excludeAllergens: ["peanut"], minSpice: 4 }],
+    ["i am allergic to sesame, noodles", { terms: ["noodle"], uncheckable: ["sesame"] }],
+    ["spicy but no paneer", { terms: [], excludeAllergens: ["dairy"], minSpice: 4 }],
     ["pizza", { terms: ["pizza"] }],
   ])("%s", (text, expected) => expect(parseQuery(text)).toMatchObject(expected));
 });

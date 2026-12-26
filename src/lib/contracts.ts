@@ -72,7 +72,7 @@ export const toolContracts = {
       "Find open restaurants in the user's city with dishes they can eat. The user's diet and allergens are always applied. " +
       "When nothing matches, the result says why and lists safe alternatives.",
     input: z.object({
-      query: z.string().trim().max(100).optional().describe("Dish, cuisine or restaurant name, for example 'paneer biryani'"),
+      query: z.string().trim().max(100).optional().describe("Only the dish, cuisine or restaurant name, in English, for example 'paneer biryani'. Translate Hindi or Hinglish first, and put limits such as price, spice and allergens in the other fields"),
       cuisine: z.string().trim().max(40).optional().describe("North Indian, South Indian, Chinese, Biryani, Street Food, Seafood, Healthy or Desserts"),
       veg_only: z.boolean().optional().describe("Only vegetarian dishes"),
       max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees"),
