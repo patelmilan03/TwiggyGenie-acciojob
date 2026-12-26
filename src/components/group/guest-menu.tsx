@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
 import { readTab, writeTab } from "@/components/chat/storage";
-import { label, rupees } from "@/components/format";
+import { DishFacts } from "@/components/dish-facts";
 import { AllergenChoices, DietChoices } from "@/components/profile-fields";
-import { VegMark } from "@/components/veg-mark";
+import { Stepper } from "@/components/stepper";
 import type { GroupView } from "@/lib/commerce/group";
 import { unsuitableReason } from "@/lib/commerce/safety";
 import type { Menu } from "@/lib/contracts";
@@ -99,32 +99,15 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
           const quantity = mine[dish.dish_id] ?? 0;
           return (
             <li key={dish.dish_id} className="flex items-start justify-between gap-4 py-4">
-              <div>
-                <h2 className="flex items-start gap-2 text-lg font-semibold">
-                  <span className="mt-1.5">
-                    <VegMark type={dish.veg_type} />
-                  </span>
-                  {dish.name}
-                </h2>
-                <p className="text-sm text-muted">
-                  {rupees(dish.price)}, spice {dish.spice_level} of 5
-                  {dish.allergens.length > 0 && `, contains ${dish.allergens.map(label).join(", ")}`}
-                </p>
+              <div className="min-w-0">
+                <DishFacts dish={dish} heading="h2" />
               </div>
               {quantity === 0 ? (
-                <button type="button" className="btn-quiet shrink-0" disabled={busy} aria-label={`Add ${dish.name}`} onClick={() => void choose(dish.dish_id, 1)}>
+                <button type="button" className="btn-quiet shrink-0 max-sm:px-4" disabled={busy} aria-label={`Add ${dish.name}`} onClick={() => void choose(dish.dish_id, 1)}>
                   Add
                 </button>
               ) : (
-                <div className="flex shrink-0 items-center gap-1">
-                  <button type="button" className="btn-quiet px-3" disabled={busy} aria-label={`One less ${dish.name}`} onClick={() => void choose(dish.dish_id, quantity - 1)}>
-                    −
-                  </button>
-                  <span className="min-w-8 text-center font-semibold tabular-nums">{quantity}</span>
-                  <button type="button" className="btn-quiet px-3" disabled={busy} aria-label={`One more ${dish.name}`} onClick={() => void choose(dish.dish_id, quantity + 1)}>
-                    +
-                  </button>
-                </div>
+                <Stepper name={dish.name} quantity={quantity} disabled={busy} onChange={(next) => void choose(dish.dish_id, next)} />
               )}
             </li>
           );

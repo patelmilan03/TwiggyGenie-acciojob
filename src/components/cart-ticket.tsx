@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
 import { rupees } from "@/components/format";
+import { Stepper } from "@/components/stepper";
 import { Tiffin } from "@/components/tiffin";
 import type { Cart } from "@/lib/contracts";
 
@@ -50,28 +51,24 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
         }
       >
         {!filled ? (
-          <p className="tiffin-tier mt-1 rounded-b-3xl py-6 text-center text-muted">Empty for now. Tell Genie what you&apos;re craving, or pick a dish from a menu.</p>
+          <p className="tiffin-tier mt-1 rounded-b-3xl py-6 text-center text-muted">
+            Empty for now. Tell Genie what you&apos;re craving, or pick a dish from a menu.
+          </p>
         ) : (
           <ul>
             {cart.items.map((item) => (
-              <li key={item.dish_id} className="tiffin-tier mt-1">
+              <li key={item.dish_id} className="tiffin-tier tier-settle mt-1">
                 <div className="flex justify-between gap-3 text-lg leading-snug font-semibold">
                   <span>{item.name}</span>
                   <span className="tabular-nums">{rupees(item.line_total)}</span>
                 </div>
-                <div className="mt-1.5 flex items-center gap-1">
-                  <Step label={`One less ${item.name}`} disabled={locked} onClick={() => setQuantity(item.dish_id, item.quantity - 1)}>
-                    −
-                  </Step>
-                  <span className="min-w-8 text-center font-semibold tabular-nums">{item.quantity}</span>
-                  <Step label={`One more ${item.name}`} disabled={locked} onClick={() => setQuantity(item.dish_id, item.quantity + 1)}>
-                    +
-                  </Step>
+                <div className="mt-1.5 flex items-center">
+                  <Stepper name={item.name} quantity={item.quantity} disabled={locked} onChange={(quantity) => setQuantity(item.dish_id, quantity)} />
                   <button
                     type="button"
                     disabled={locked}
                     onClick={() => setQuantity(item.dish_id, 0)}
-                    className="ml-auto min-h-10 px-2 text-sm text-ink underline underline-offset-4 hover:no-underline"
+                    className="-mr-2 ml-auto min-h-11 px-2 text-sm text-ink underline hover:no-underline"
                   >
                     Remove
                   </button>
@@ -99,16 +96,5 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
         </p>
       )}
     </section>
-  );
-}
-
-function Step({ label, ...props }: { label: string } & React.ComponentProps<"button">) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className="grid size-10 place-items-center rounded-lg border border-rim bg-card text-lg hover:border-brand disabled:opacity-50"
-      {...props}
-    />
   );
 }

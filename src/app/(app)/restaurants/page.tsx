@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DishRow } from "@/components/dish-row";
+import { Rating } from "@/components/icons";
 import { listRestaurants } from "@/lib/commerce/browse";
 import { searchRestaurants } from "@/lib/commerce/search";
 import type { SearchInput } from "@/lib/contracts";
@@ -10,9 +11,35 @@ import { currentUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Restaurants" };
 
 const FILTERS = [
-  { name: "max_price", text: "Price", any: "Any price", options: [["150", "Up to ₹150"], ["300", "Up to ₹300"], ["500", "Up to ₹500"]] },
-  { name: "max_eta_minutes", text: "Delivery time", any: "Any time", options: [["30", "Within 30 min"], ["45", "Within 45 min"]] },
-  { name: "min_rating", text: "Rating", any: "Any rating", options: [["3.5", "3.5 and up"], ["4", "4 and up"], ["4.5", "4.5 and up"]] },
+  {
+    name: "max_price",
+    text: "Price",
+    any: "Any price",
+    options: [
+      ["150", "Up to ₹150"],
+      ["300", "Up to ₹300"],
+      ["500", "Up to ₹500"],
+    ],
+  },
+  {
+    name: "max_eta_minutes",
+    text: "Delivery time",
+    any: "Any time",
+    options: [
+      ["30", "Within 30 min"],
+      ["45", "Within 45 min"],
+    ],
+  },
+  {
+    name: "min_rating",
+    text: "Rating",
+    any: "Any rating",
+    options: [
+      ["3.5", "3.5 and up"],
+      ["4", "4 and up"],
+      ["4.5", "4.5 and up"],
+    ],
+  },
 ] as const;
 
 export default async function RestaurantsPage({ searchParams }: PageProps<"/restaurants">) {
@@ -31,31 +58,33 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
   const searching = Object.values(search).some((value) => value !== undefined);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="page-title">Restaurants in {user.city}</h1>
-      <form className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
-        <label className="max-sm:col-span-2">
-          <span className="sr-only">Dish, cuisine or restaurant</span>
-          <input name="query" className="field" placeholder="Dish, cuisine or restaurant" defaultValue={search.query} />
-        </label>
-        {FILTERS.map(({ name, text: title, any, options }) => (
-          <label key={name}>
-            <span className="sr-only">{title}</span>
-            <select name={name} className="field" defaultValue={text(name)}>
-              <option value="">{any}</option>
-              {options.map(([value, option]) => (
-                <option key={value} value={value}>
-                  {option}
-                </option>
-              ))}
-            </select>
+    <div className="page">
+      <div className="max-w-4xl">
+        <h1 className="page-title">Restaurants in {user.city}</h1>
+        <form className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
+          <label className="max-sm:col-span-2">
+            <span className="sr-only">Dish, cuisine or restaurant</span>
+            <input name="query" className="field" placeholder="Dish, cuisine or restaurant" defaultValue={search.query} />
           </label>
-        ))}
-        <button type="submit" className="btn-brand">
-          Search
-        </button>
-      </form>
-      {searching ? <Results result={await searchRestaurants(user, search)} /> : <Everything restaurants={await listRestaurants(user.city)} />}
+          {FILTERS.map(({ name, text: title, any, options }) => (
+            <label key={name}>
+              <span className="sr-only">{title}</span>
+              <select name={name} className="field-select" defaultValue={text(name)}>
+                <option value="">{any}</option>
+                {options.map(([value, option]) => (
+                  <option key={value} value={value}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <button type="submit" className="btn-brand">
+            Search
+          </button>
+        </form>
+        {searching ? <Results result={await searchRestaurants(user, search)} /> : <Everything restaurants={await listRestaurants(user.city)} />}
+      </div>
     </div>
   );
 }
@@ -71,12 +100,8 @@ function Everything({ restaurants }: { restaurants: Awaited<ReturnType<typeof li
               <span className="text-muted">{restaurant.cuisine}</span>
             </span>
             <span className="text-right">
-              <span className="block font-semibold tabular-nums">
-                <span aria-hidden>★ </span>
-                <span className="sr-only">Rated </span>
-                {restaurant.rating}
-              </span>
-              <span className={`text-sm ${restaurant.isOpen ? "text-ok" : "text-chilli"}`}>{restaurant.isOpen ? "Open" : "Closed"}</span>
+              <Rating value={restaurant.rating} className="font-semibold" />
+              <span className={`block text-sm ${restaurant.isOpen ? "text-ok" : "text-chilli"}`}>{restaurant.isOpen ? "Open" : "Closed"}</span>
             </span>
           </Link>
         </li>
@@ -89,8 +114,10 @@ function Results({ result }: { result: Awaited<ReturnType<typeof searchRestauran
   return (
     <div className="mt-6">
       <p className="text-muted">
-        {result.no_match_reason ? `${result.no_match_reason}.` : `Best ${result.restaurants.length} of ${result.total_restaurants} matching restaurants, with dishes that fit your profile.`}{" "}
-        <Link href="/restaurants" className="font-semibold text-brand underline underline-offset-4">
+        {result.no_match_reason
+          ? `${result.no_match_reason}.`
+          : `Best ${result.restaurants.length} of ${result.total_restaurants} matching restaurants, with dishes that fit your profile.`}{" "}
+        <Link href="/restaurants" className="font-semibold text-brand underline">
           Clear search
         </Link>
       </p>
@@ -102,7 +129,8 @@ function Results({ result }: { result: Awaited<ReturnType<typeof searchRestauran
             </Link>
           </h2>
           <p className="text-muted">
-            {restaurant.cuisine}, rated {restaurant.rating}, {restaurant.matching_dishes} matching {restaurant.matching_dishes === 1 ? "dish" : "dishes"}
+            {restaurant.cuisine}, rated {restaurant.rating.toFixed(1)}, {restaurant.matching_dishes} matching{" "}
+            {restaurant.matching_dishes === 1 ? "dish" : "dishes"}
           </p>
           <ul className="mt-3 divide-y divide-line rounded-2xl bg-card px-5">
             {restaurant.dishes.map((dish) => (

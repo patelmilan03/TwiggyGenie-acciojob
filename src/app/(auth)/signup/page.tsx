@@ -11,7 +11,7 @@ export default function SignupPage() {
       <AuthForm mode="signup" />
       <p className="mt-6 text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand underline underline-offset-4">
+        <Link href="/login" className="font-semibold text-brand underline">
           Log in
         </Link>
       </p>

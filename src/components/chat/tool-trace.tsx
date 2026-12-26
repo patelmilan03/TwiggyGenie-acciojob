@@ -8,7 +8,7 @@ export function ToolTrace({ runs }: { runs: ToolRun[] }) {
       {runs.map((run) => (
         <li key={run.id}>
           <details>
-            <summary className="flex min-h-7 list-none items-baseline gap-2 rounded text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-9 sm:min-h-7 list-none items-baseline gap-2 rounded text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
               <span aria-hidden className={`size-2 shrink-0 translate-y-[-1px] rounded-full ${DOT[run.state]}`} />
               <span className="min-w-0">{describe(run)}</span>
               <code className="ml-auto hidden shrink-0 text-xs sm:inline">{run.name}</code>
