@@ -39,11 +39,10 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
                 <span>Total</span>
                 <span className="font-display text-3xl leading-none font-bold tabular-nums">{rupees(cart.total)}</span>
               </p>
-              {cart.budget !== null && (
+              {/* Above the budget, the server's own warning below says so. */}
+              {cart.budget !== null && cart.total <= cart.budget && (
                 <p className="mt-1 text-sm">
-                  {cart.total > cart.budget
-                    ? `${rupees(cart.total - cart.budget)} over your ${rupees(cart.budget)} budget`
-                    : `${rupees(cart.budget - cart.total)} left in your ${rupees(cart.budget)} budget`}
+                  {rupees(cart.budget - cart.total)} left in your {rupees(cart.budget)} budget
                 </p>
               )}
             </>
@@ -72,7 +71,7 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
                     type="button"
                     disabled={locked}
                     onClick={() => setQuantity(item.dish_id, 0)}
-                    className="ml-auto min-h-10 px-2 text-sm text-ink underline underline-offset-4 hover:text-chilli"
+                    className="ml-auto min-h-10 px-2 text-sm text-ink underline underline-offset-4 hover:no-underline"
                   >
                     Remove
                   </button>

@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!user) redirect("/login");
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-brand px-3 py-1.5 text-white lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-4 lg:py-6">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-1 bg-brand px-2.5 py-1.5 text-white lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-4 lg:py-6">
         <div className="lg:px-2">
           <Wordmark href="/chat" compact />
         </div>

@@ -10,9 +10,9 @@ import { currentUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Restaurants" };
 
 const FILTERS = [
-  { name: "max_price", text: "Price", options: [["150", "Up to ₹150"], ["300", "Up to ₹300"], ["500", "Up to ₹500"]] },
-  { name: "max_eta_minutes", text: "Delivery time", options: [["30", "Within 30 min"], ["45", "Within 45 min"]] },
-  { name: "min_rating", text: "Rating", options: [["3.5", "3.5 and up"], ["4", "4 and up"], ["4.5", "4.5 and up"]] },
+  { name: "max_price", text: "Price", any: "Any price", options: [["150", "Up to ₹150"], ["300", "Up to ₹300"], ["500", "Up to ₹500"]] },
+  { name: "max_eta_minutes", text: "Delivery time", any: "Any time", options: [["30", "Within 30 min"], ["45", "Within 45 min"]] },
+  { name: "min_rating", text: "Rating", any: "Any rating", options: [["3.5", "3.5 and up"], ["4", "4 and up"], ["4.5", "4.5 and up"]] },
 ] as const;
 
 export default async function RestaurantsPage({ searchParams }: PageProps<"/restaurants">) {
@@ -38,11 +38,11 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
           <span className="sr-only">Dish, cuisine or restaurant</span>
           <input name="query" className="field" placeholder="Dish, cuisine or restaurant" defaultValue={search.query} />
         </label>
-        {FILTERS.map(({ name, text: title, options }) => (
+        {FILTERS.map(({ name, text: title, any, options }) => (
           <label key={name}>
             <span className="sr-only">{title}</span>
             <select name={name} className="field" defaultValue={text(name)}>
-              <option value="">Any {title.toLowerCase()}</option>
+              <option value="">{any}</option>
               {options.map(([value, option]) => (
                 <option key={value} value={value}>
                   {option}
