@@ -18,19 +18,24 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 
 ## Where things are
 
-| Path | What it holds |
-|---|---|
-| `src/lib/domain.ts` | Diets, allergens, cities and fixed numbers such as the ₹2,000 limit |
-| `src/lib/contracts.ts` | Input and output schemas of the eight tools |
-| `src/lib/commerce/safety.ts` | Diet and allergen checks |
-| `src/lib/commerce/search.ts` | Search, menus, and reasons when nothing matches |
-| `src/lib/commerce/query.ts` | Reads limits out of a sentence-like search |
-| `src/lib/commerce/cart.ts` | Cart changes and totals |
-| `src/lib/commerce/orders.ts` | Preview, confirmation, placing, tracking, cancelling |
-| `src/lib/commerce/lifecycle.ts` | The order-status simulator |
-| `src/lib/mcp/server.ts`, `src/app/mcp/route.ts` | The MCP server and its endpoint |
-| `src/lib/session.ts`, `src/lib/users.ts` | Tokens, sign-in and profiles |
-| `src/lib/agent` | The Genie agent |
+| Path                                                | What it holds                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `src/lib/domain.ts`                                 | Diets, allergens, cities and fixed numbers such as the ₹2,000 limit |
+| `src/lib/contracts.ts`                              | Input and output schemas of the eight tools                         |
+| `src/lib/commerce/safety.ts`                        | Diet and allergen checks                                            |
+| `src/lib/commerce/search.ts`                        | Search, menus, and reasons when nothing matches                     |
+| `src/lib/commerce/query.ts`                         | Reads limits out of a sentence-like search                          |
+| `src/lib/commerce/cart.ts`                          | Cart changes and totals                                             |
+| `src/lib/commerce/orders.ts`                        | Preview, confirmation, placing, tracking, cancelling                |
+| `src/lib/commerce/lifecycle.ts`                     | The order-status simulator                                          |
+| `src/lib/mcp/server.ts`, `src/app/mcp/route.ts`     | The MCP server and its endpoint                                     |
+| `src/lib/session.ts`, `src/lib/users.ts`            | Tokens, sign-in and profiles                                        |
+| `src/lib/commerce/group.ts`                         | Group orders from a shared link                                     |
+| `src/lib/agent/run.ts`, `src/app/api/chat/route.ts` | The Genie agent and its endpoint                                    |
+| `src/lib/agent/fallback-model.ts`                   | Switches to the next model when one hits its limit                  |
+| `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it            |
+| `src/lib/agent/prompt.ts`                           | Genie's instructions                                                |
+| `evals/run.ts`                                      | Runs the sample intents end to end                                  |
 
 ## Data model
 
@@ -45,6 +50,9 @@ erDiagram
   restaurants ||--|{ dishes : offers
   restaurants ||--o{ orders : receives
   dishes ||--o{ cart_items : "is in"
+  users ||--o{ group_orders : hosts
+  group_orders ||--o{ group_items : collects
+  dishes ||--o{ group_items : "is in"
 ```
 
 - **`carts`** uses the user id as its key, so a user can only have one.
@@ -62,33 +70,44 @@ erDiagram
 
 **Why this is in code.** A prompt is a request to a model, and we don't control the models that connect over MCP. The database refuses whatever the model was told.
 
-**What it can't do.** It proves that the exact order was previewed. It can't prove that a person said yes, because an outside assistant could call both tools itself. The tool descriptions tell assistants to wait for the user, and Genie is built to wait.
+**What it can't do.** It proves that the exact order was previewed. It can't prove that a person said yes, because an outside assistant could call both tools itself. The tool descriptions tell assistants to wait for the user.
+
+**What Genie adds.** Genie's chat refuses `place_order` unless the preview was shown before the customer's latest message. It can't tell a "yes" from any other reply. If the customer answers "make it two", it relies on the model to change the cart, and the server refuses the old id once the cart has changed.
 
 ## Guardrails
 
-| Risk | What the server does |
-|---|---|
-| Allergens and diet | Checked when a dish is added, at preview and when the order is placed |
-| Over budget | `preview_order` refuses. The assistant can pass a higher `max_total` once the user agrees, and the order then needs a second confirmation |
-| Above ₹2,000 | The first `place_order` is refused and returns a second confirmation id |
-| Text planted in restaurant descriptions | No tool returns descriptions, so the text never reaches a model. No tool accepts an address either: it always comes from the profile |
-| Closed restaurants | Refused when a dish is added, at preview and when the order is placed |
-| Another user's data | The user comes from the token, never from an argument. Another user's order looks the same as one that doesn't exist |
+| Risk                                    | What the server does                                                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Allergens and diet saved in the profile | Checked when a dish is added, at preview and when the order is placed                                                                     |
+| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`                                                     |
+| Over budget                             | `preview_order` refuses. The assistant can pass a higher `max_total` once the user agrees, and the order then needs a second confirmation |
+| Above ₹2,000                            | The first `place_order` is refused and returns a second confirmation id                                                                   |
+| Text planted in restaurant descriptions | No tool returns descriptions, so the text never reaches a model. No tool accepts an address either: it always comes from the profile      |
+| Closed restaurants                      | Refused when a dish is added, at preview and when the order is placed                                                                     |
+| Another user's data                     | The user comes from the token, never from an argument. Another user's order looks the same as one that doesn't exist                      |
+
+## Group orders
+
+The host shares a link, and friends add dishes to the host's cart without an account. The link closes after three hours, or when the host places an order.
+
+- Each dish must be safe for both the friend who picks it and the host. The host's order then passes the usual checks with no exceptions.
+- Friends see first names and dishes, never the host's address, email or allergies.
+- Only the host can preview and confirm.
 
 ## Choices and trade-offs
 
-| Choice | Why | Cost |
-|---|---|---|
-| One app, not separate services | One deployment and one copy of the rules | The parts can't scale separately |
-| Stateless MCP: a new server object per request | Works on any serverless instance | The server can't push messages to clients |
-| Status worked out from elapsed time | No background worker, and nothing gets stuck | Nothing happens at the moment a status changes. Live tracking checks every 5 seconds |
-| A simulated delivery takes 7 minutes | It can be watched in a demo | It doesn't match the quoted ETA |
-| ETA from straight-line distance at 25 km/h | No paid maps service | Real roads take longer |
-| Distance measured from each city's average restaurant location | We don't geocode addresses | Two addresses in one city get the same ETA |
-| Opening hours are shown but not enforced | The dataset only bars restaurants with `is_open: false`, and tests may run at night | You can order outside the listed hours |
-| No delivery fee | The sample intents cap totals as low as ₹150 | Totals are simpler than in a real app |
-| A dish from another city can be added, but not previewed | The cart shows a warning first | The refusal comes one step late |
-| Neon, not Supabase | See the [README](README.md#why-neon-and-not-supabase) | We handle sign-in ourselves |
+| Choice                                                         | Why                                                                                 | Cost                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| One app, not separate services                                 | One deployment and one copy of the rules                                            | The parts can't scale separately                                                     |
+| Stateless MCP: a new server object per request                 | Works on any serverless instance                                                    | The server can't push messages to clients                                            |
+| Status worked out from elapsed time                            | No background worker, and nothing gets stuck                                        | Nothing happens at the moment a status changes. Live tracking checks every 5 seconds |
+| A simulated delivery takes 7 minutes                           | It can be watched in a demo                                                         | It doesn't match the quoted ETA                                                      |
+| ETA from straight-line distance at 25 km/h                     | No paid maps service                                                                | Real roads take longer                                                               |
+| Distance measured from each city's average restaurant location | We don't geocode addresses                                                          | Two addresses in one city get the same ETA                                           |
+| Opening hours are shown but not enforced                       | The dataset only bars restaurants with `is_open: false`, and tests may run at night | You can order outside the listed hours                                               |
+| No delivery fee                                                | The sample intents cap totals as low as ₹150                                        | Totals are simpler than in a real app                                                |
+| A dish from another city can be added, but not previewed       | The cart shows a warning first                                                      | The refusal comes one step late                                                      |
+| Neon, not Supabase                                             | See the [README](README.md#why-neon-and-not-supabase)                               | We handle sign-in ourselves                                                          |
 
 ## What broke
 
@@ -96,3 +115,4 @@ erDiagram
 - **Searching "biryani" in Bengaluru returned desserts.** "Biryani Express 31" is a dessert shop, and search matched restaurant names. A single word now matches only dishes and cuisines.
 - **An old confirmation id could be reused.** Preview twice, order with one id, add the same dish again, and the other id still worked. A new preview or a placed order now voids the rest. A separate audit of the backend found this.
 - **Sentence-like searches found nothing.** Assistants send text such as "biryani for two" or "paneer without nuts under 300". `src/lib/commerce/query.ts` now reads the limits out of the text first.
+- **Adding a dish took 2.8 seconds on the first preview.** The functions ran in the US by default, and each database query took about 215 ms. Moving them to Singapore cut the same call to about 0.2 seconds.
