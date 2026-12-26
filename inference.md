@@ -14,7 +14,7 @@ Any stack and any AI tool are allowed. The work is solo.
 
 ## Dates and submission
 
-- **The two pages disagree on the deadline.** The dashboard says **27 Dec, 11:59 PM IST**, with a live countdown. The rules page says **26 Dec, 11:59 PM IST**. Late work is not scored.
+- **The deadline is Sun 27 Dec, 11:59 PM IST**, as shown on the dashboard and confirmed by Milan on 26 Dec. The rules page still says 26 Dec. Late work is not scored.
 - The submission is a public GitHub repo, a live link and a 3-line description (600 characters). The AI interview starts from those 3 lines.
 - Links lock on submission. A second try is given only if they can't open the repo or live link.
 - The repo must have been created after 21 Dec, and they read the commit history. Ours was created on 26 Dec.
