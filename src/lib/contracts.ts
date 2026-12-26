@@ -128,7 +128,7 @@ export const toolContracts = {
       "Dishes that break the user's diet or contain their allergens are refused.",
     input: z.object({
       dish_id: dishId,
-      quantity: z.number().int().min(0).max(MAX_QUANTITY).default(1),
+      quantity: z.number().int().min(0).max(MAX_QUANTITY, `You can order at most ${MAX_QUANTITY} of one dish.`).default(1),
       mode: z.enum(["add", "set"]).default("add"),
       replace_cart: z
         .boolean()

@@ -19,7 +19,7 @@ export const groupsEnabled = () => process.env.GROUP_ORDERS !== "off";
 export const guestItemSchema = z.object({
   guest: profileSchema.pick({ name: true, diet: true, allergens: true }).extend({ id: z.uuid() }),
   dish_id: z.string().trim().toUpperCase(),
-  quantity: z.number().int().min(0).max(MAX_QUANTITY),
+  quantity: z.number().int().min(0).max(MAX_QUANTITY, `You can order at most ${MAX_QUANTITY} of one dish.`),
 });
 
 export type GroupView = {

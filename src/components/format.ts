@@ -1,6 +1,6 @@
 import type { OrderStatus } from "@/lib/domain";
 
-export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+export { rupees } from "@/lib/domain";
 
 export const label = (value: string) => value.replaceAll("_", " ");
 

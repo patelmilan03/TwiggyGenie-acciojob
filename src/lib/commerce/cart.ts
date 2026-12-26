@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Cart } from "../contracts";
 import { type Db, db, schema } from "../db";
-import { MAX_QUANTITY } from "../domain";
+import { MAX_QUANTITY, rupees } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
 import { etaMinutes } from "./geo";
@@ -115,7 +115,7 @@ function toCart(user: User, contents: CartContents): Cart {
         : `${dish.name} is only for your friends. ${reason}.`,
     );
   }
-  if (user.budget !== null && total > user.budget) warnings.push(`₹${total} is over the ₹${user.budget} budget.`);
+  if (user.budget !== null && total > user.budget) warnings.push(`${rupees(total)} is over the ${rupees(user.budget)} budget.`);
 
   return {
     restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name, is_open: restaurant.isOpen },

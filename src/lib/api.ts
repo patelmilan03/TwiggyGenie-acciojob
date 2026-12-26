@@ -9,7 +9,8 @@ function errorResponse(error: unknown): Response {
   if (error instanceof CommerceError) return Response.json({ error: error.toJSON() }, { status: error.httpStatus });
   if (error instanceof ZodError) {
     const { path, message } = error.issues[0];
-    const text = path.length > 0 ? `${path.join(".")}: ${message}` : message;
+    // Our own messages are full sentences. Zod's need the field's name to make sense.
+    const text = path.length > 0 && !message.endsWith(".") ? `${path.join(".")}: ${message}` : message;
     return errorResponse(new CommerceError("INVALID_INPUT", text));
   }
   console.error("Unexpected API error:", error);

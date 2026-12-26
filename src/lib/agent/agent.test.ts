@@ -181,7 +181,7 @@ describe("confirmation gate", () => {
 describe("spending above the budget", () => {
   const say = (role: "user" | "assistant", ...parts: unknown[]) => ({ id: role, role, parts }) as UIMessage;
   const words = (text: string) => say("user", { type: "text", text });
-  const refused = say("assistant", { type: "dynamic-tool", state: "output-available", output: refusalOutput({ code: "OVER_BUDGET", message: "Too much" }) });
+  const refused = say("assistant", { type: "dynamic-tool", state: "output-available", output: refusalOutput({ code: "OVER_BUDGET", message: "Too much", details: { total: 544 } }) });
 
   it("needs the customer to name the amount or answer a budget warning", () => {
     expect(agreedToSpend([words("make it two")], 500, 544)).toBe(false);
@@ -189,6 +189,7 @@ describe("spending above the budget", () => {
     expect(agreedToSpend([words("biryani, up to ₹1,000")], 500, 1000)).toBe(true);
     expect(agreedToSpend([words("make it two"), refused], 500, 544)).toBe(false);
     expect(agreedToSpend([words("make it two"), refused, words("fine")], 500, 544)).toBe(true);
+    expect(agreedToSpend([words("make it two"), refused, words("something cheaper")], 500, 10_000)).toBe(false);
   });
 });
 

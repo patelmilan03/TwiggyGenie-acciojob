@@ -30,6 +30,8 @@ export const HIGH_VALUE_LIMIT = 2000;
 /** "Spicy" means this level or higher, on the dataset's 0 to 5 scale. */
 export const SPICY_LEVEL = 4;
 export const CONFIRMATION_TTL_MINUTES = 10;
+export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
 export const MAX_QUANTITY = 50;
 /** Assumed average delivery speed over the straight-line distance. */
 export const TRAVEL_SPEED_KMH = 25;
