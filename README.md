@@ -39,6 +39,10 @@ npx @modelcontextprotocol/inspector --cli https://twiggygenie-acciojob-micasso.v
   --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
+If it says "Interactive OAuth requires a TTY", the token is wrong or has expired. The newest Inspector needs a recent Node 22 (22.23.4 or later).
+
+The two setups below follow each app's documentation. We haven't tried them ourselves.
+
 **Cursor**, in `.cursor/mcp.json`:
 
 ```json
@@ -120,7 +124,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 |---|---|---|
 | M1 | Accounts and profile | Done |
 | M2 | Commerce API and simulator | Done |
-| M3 | MCP server | Done. The live endpoint passed from a browser, and MCP Inspector connected to a local copy |
+| M3 | MCP server | Done, checked on the live site with MCP Inspector |
 | M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
 | M6 | Evals | Done, on one model |
