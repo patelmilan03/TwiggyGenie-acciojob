@@ -124,10 +124,13 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
 | M6 | Evals | Done, on one model |
-| G1 | Streaming replies and tool trace | Built, being tested |
-| G2 | Memory of past orders | Built, being tested |
+| G1 | Streaming replies and tool trace | Done, checked with real models |
+| G2 | Memory of past orders | Done. "The usual" added the last order's dish with a real model |
 | G3 | Live order tracking | Done |
-| Bonus | Voice, Hinglish, suggestions, group orders | Built, being tested |
+| Bonus | Hinglish chat | Done, checked on the live site with a real model |
+| Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
+| Bonus | Group orders | Done, checked on the preview site |
+| Bonus | Voice | Built. Not yet checked with a real recording |
 
 Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
 
@@ -153,7 +156,7 @@ Three intents (16, 17 and 20) didn't finish because Gemini returned errors.
 What these numbers don't show:
 
 - The instructions were changed after seeing these same intents, so the final run isn't an independent test.
-- Only one model was tested. The Groq fallback has answered on the preview site, but has no eval results.
+- Only one model was tested. The Groq fallback has taken over partway through real replies, without adding a dish twice, but has no eval results.
 - Each intent ran once, and replies vary between runs.
 - Every intent in this run started with an empty cart. Testing by hand later found that [Genie could replace a full one without asking](ARCHITECTURE.md#what-broke). The fix and two new cases that start with a full cart came after this run.
 - Transcripts: [first run](evals/first-run.json) and [final run](evals/results.json).
