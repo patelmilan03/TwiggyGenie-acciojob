@@ -62,6 +62,12 @@ describe("sentence-like searches", () => {
     ["peanut allergy, something spicy", { terms: [], excludeAllergens: ["peanut"], minSpice: 4 }],
     ["i am allergic to sesame, noodles", { terms: ["noodle"], uncheckable: ["sesame"] }],
     ["spicy but no paneer", { terms: [], excludeAllergens: ["dairy"], minSpice: 4 }],
+    ["no allergies, dosa", { terms: ["dosa"], uncheckable: [], unwanted: [] }],
+    ["I have no allergies", { terms: [], uncheckable: [], unwanted: [] }],
+    ["no rush, paneer", { terms: ["paneer"], uncheckable: [], unwanted: [] }],
+    ["no preference", { terms: [], uncheckable: [], unwanted: [] }],
+    ["dosa without onion", { terms: ["dosa"], unwanted: ["onion"] }],
+    ["sugar free dessert", { terms: ["dessert"], uncheckable: ["sugar"] }],
     ["pizza", { terms: ["pizza"] }],
   ])("%s", (text, expected) => expect(parseQuery(text)).toMatchObject(expected));
 });
