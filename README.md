@@ -175,9 +175,10 @@ A keep-alive job queries the database once a day as a health check. It doesn't r
 
 Milan made the product decisions. Claude (Claude Code) wrote most of the code.
 
-| Date | Work | What AI did | What Milan decided or checked |
+| Date | Work | What Milan decided or checked | What AI did |
 |---|---|---|---|
-| 26 Dec | Planning | Read the brief, analysed the dataset, proposed the architecture | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses |
-| 26 Dec | Backend and MCP server | Wrote the code and tests | |
+| 26 Dec | Planning | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses | Read the brief, analysed the dataset, proposed the architecture |
+| 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
+| 26 Dec | Genie, web pages and evals | Chose the teal and brass tiffin design over several other directions, decided that a friend's own diet limits their dishes in a group order, and asked for the out-of-tokens note | Wrote the code, tests and evals, tested the preview and fixed what it found |
 
 Problems found while checking the AI's own code are in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke).
