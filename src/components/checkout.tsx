@@ -7,6 +7,10 @@ import { CartTicket } from "@/components/cart-ticket";
 import { rupees } from "@/components/format";
 import type { Cart, Order, OrderPreview } from "@/lib/contracts";
 
+/** The API sends lines in a fixed order, so equal carts give equal text. */
+const sameItems = (a: Pick<Cart, "items" | "total">, b: Pick<Cart, "items" | "total">) =>
+  a.total === b.total && JSON.stringify(a.items) === JSON.stringify(b.items);
+
 /** Ordering without the chat. It uses the same preview and confirmation id as Genie. */
 export function Checkout({ initialCart, address }: { initialCart: Cart; address: string }) {
   const router = useRouter();
@@ -28,7 +32,12 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
     } catch (e) {
       const next = e instanceof ApiError && e.code === "SECOND_CONFIRMATION_REQUIRED" ? e.details.confirmation_id : undefined;
       setSecondId(typeof next === "string" ? next : undefined);
-      if (!next) setError(messageOf(e));
+      if (!next) {
+        // The cart may have changed in another tab, in the chat or through a group link.
+        const latest = await api<Cart>("/api/cart").catch(() => cart);
+        setError(sameItems(latest, cart) ? messageOf(e) : "Your cart changed since you opened this page. Check it, then place the order.");
+        setCart(latest);
+      }
       setBusy(false);
     }
   }
@@ -37,7 +46,11 @@ export function Checkout({ initialCart, address }: { initialCart: Cart; address:
 
   /** The button names the total, so pressing it agrees to that amount even when it is over the budget. */
   const place = () =>
-    run(async () => placeWith((await api<OrderPreview>("/api/orders/preview", "POST", overBudget ? { max_total: cart.total } : {})).confirmation_id));
+    run(async () => {
+      const preview = await api<OrderPreview>("/api/orders/preview", "POST", overBudget ? { max_total: cart.total } : {});
+      if (!sameItems(preview, cart)) throw new Error("The cart on screen is out of date.");
+      await placeWith(preview.confirmation_id);
+    });
   const placeAgain = () => run(async () => placeWith(secondId!));
 
   return (

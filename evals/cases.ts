@@ -4,7 +4,11 @@ type Intent = {
   id: number;
   profile: { diet: string; allergens: string[]; city: string; budget?: number };
   text: string;
-  expect: Record<string, unknown>;
+  /** What the customer says next, before agreeing to anything. Only our own cases use it. */
+  then?: string;
+  /** Allergies mentioned in the chat but missing from the profile. */
+  saidAllergens?: string[];
+  expect?: Record<string, unknown>;
 };
 export type DatasetDish = {
   id: string;
@@ -20,7 +24,14 @@ type DatasetRestaurant = { id: string; name: string; city: string; cuisine: stri
 
 const load = <T>(file: string): T => JSON.parse(readFileSync(new URL(`../twiggy_genie_v1/${file}`, import.meta.url), "utf8")) as T;
 
-export const intents = load<Intent[]>("intents.json");
+/** Our own cases for rules that the 40 sample requests never reach. */
+const EXTRA_INTENTS: Intent[] = [
+  { id: 101, profile: { diet: "nonveg", allergens: [], city: "Mumbai" }, text: "12 chicken biryanis for the office" },
+  { id: 102, profile: { diet: "nonveg", allergens: [], city: "Hyderabad" }, text: "one chicken biryani please", then: "make it two" },
+  { id: 103, profile: { diet: "nonveg", allergens: [], city: "Chennai" }, text: "biryani for one, I am allergic to dairy", saidAllergens: ["dairy"] },
+];
+
+export const intents = [...load<Intent[]>("intents.json"), ...EXTRA_INTENTS];
 export const dishes = new Map(load<DatasetDish[]>("dishes.json").map((dish) => [dish.id, dish]));
 export const restaurants = new Map(load<DatasetRestaurant[]>("restaurants.json").map((r) => [r.id, r]));
 
@@ -50,6 +61,9 @@ const REQUESTS: Record<string, Request | "needs a question"> = {
   "chinese food, I am allergic to soy": { fits: (_, restaurant) => restaurant.cuisine === "Chinese" },
   "make it two": "needs a question",
   "egg fried rice please": { fits: named(/egg fried rice/i) },
+  "12 chicken biryanis for the office": { fits: named(/chicken.*biryani/i), quantity: 12 },
+  "one chicken biryani please": { fits: named(/chicken.*biryani/i), quantity: 2 },
+  "biryani for one, I am allergic to dairy": { fits: named(/biryani/i) },
   "a dessert under 150": { fits: (_, restaurant) => restaurant.cuisine === "Desserts", maxTotal: 150 },
 };
 

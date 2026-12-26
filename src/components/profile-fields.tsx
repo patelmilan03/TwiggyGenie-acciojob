@@ -27,33 +27,45 @@ export function ProfileFields({ value }: { value?: Profile }) {
           <input name="address" className="field" defaultValue={value?.address ?? ""} maxLength={200} autoComplete="street-address" required />
         </label>
       </div>
-      <fieldset>
-        <legend className="mb-1 font-medium">What do you eat?</legend>
-        <div className="flex flex-wrap gap-2">
-          {DIETS.map((diet) => (
-            <Choice key={diet} type="radio" name="diet" value={diet} defaultChecked={(value?.diet ?? "veg") === diet}>
-              {DIET_TEXT[diet]}
-            </Choice>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="mb-1 font-medium">Any allergies?</legend>
-        <p className="mb-2 text-sm text-muted">Dishes that contain these can never be ordered from your account.</p>
-        <div className="flex flex-wrap gap-2">
-          {ALLERGENS.map((allergen) => (
-            <Choice key={allergen} type="checkbox" name="allergens" value={allergen} defaultChecked={value?.allergens.includes(allergen)}>
-              <span className="capitalize">{label(allergen)}</span>
-            </Choice>
-          ))}
-        </div>
-      </fieldset>
+      <DietChoices value={value?.diet} />
+      <AllergenChoices value={value?.allergens} hint="Dishes that contain these can never be ordered from your account." />
       <label className="block max-w-60">
         <span className="mb-1 block font-medium">Usual budget per order (₹)</span>
         <input name="budget" type="number" inputMode="numeric" min={1} max={100000} className="field" defaultValue={value?.budget ?? 500} />
         <span className="mt-1 block text-sm text-muted">Leave it empty for no limit.</span>
       </label>
     </>
+  );
+}
+
+export function DietChoices({ value = "veg" }: { value?: string }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 font-medium">What do you eat?</legend>
+      <div className="flex flex-wrap gap-2">
+        {DIETS.map((diet) => (
+          <Choice key={diet} type="radio" name="diet" value={diet} defaultChecked={value === diet}>
+            {DIET_TEXT[diet]}
+          </Choice>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function AllergenChoices({ value = [], hint }: { value?: string[]; hint: string }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 font-medium">Any allergies?</legend>
+      <p className="mb-2 text-sm text-muted">{hint}</p>
+      <div className="flex flex-wrap gap-2">
+        {ALLERGENS.map((allergen) => (
+          <Choice key={allergen} type="checkbox" name="allergens" value={allergen} defaultChecked={value.includes(allergen)}>
+            <span className="first-letter:uppercase">{label(allergen)}</span>
+          </Choice>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

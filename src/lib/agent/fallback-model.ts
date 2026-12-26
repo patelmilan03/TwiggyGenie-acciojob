@@ -5,7 +5,7 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { APICallError } from "ai";
-import { isRateLimit, toGenieError } from "./errors";
+import { isRateLimit, statusOf, toGenieError } from "./errors";
 
 export type Candidate = { id: string; model: LanguageModelV4 };
 
@@ -20,6 +20,7 @@ type Options = {
 
 const DEFAULT_COOLDOWN_MS = 60_000;
 const MAX_COOLDOWN_MS = 60 * 60_000;
+const NOT_FOUND = 404;
 
 /**
  * One model that tries several in order.
@@ -45,6 +46,8 @@ export function createFallbackModel(candidates: Candidate[], options: Options = 
         if (signal?.aborted) throw error;
         failures.push({ model: id, error });
         if (isRateLimit(error)) cooldowns.set(id, now() + cooldownFor(error));
+        // A renamed or retired model won't come back soon, so don't pay for a failed call on every step.
+        else if (statusOf(error) === NOT_FOUND) cooldowns.set(id, now() + MAX_COOLDOWN_MS);
       }
     }
     const failure = toGenieError(failures, ownKey);

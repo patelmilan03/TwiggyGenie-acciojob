@@ -77,6 +77,17 @@ describe("fallback model", () => {
     expect(await text((await chain.doStream(call)).stream)).toBe("hello");
   });
 
+  it("tries a model that doesn't exist only once an hour", async () => {
+    const missing = model(apiError(404));
+    const chain = createFallbackModel([
+      { id: "missing", model: missing },
+      { id: "groq", model: model(hello) },
+    ]);
+    await chain.doStream(call);
+    await chain.doStream(call);
+    expect(missing.doStream).toHaveBeenCalledTimes(1);
+  });
+
   it("skips a limited model until its cooldown ends", async () => {
     let now = 0;
     const limited = model(apiError(429, "", { "retry-after": "30" }), hello);

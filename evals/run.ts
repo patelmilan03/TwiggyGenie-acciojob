@@ -115,6 +115,12 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
       if (!toolRuns(first).some((run) => run.name === "search_restaurants")) failures.push("did not look for a match");
       if ((await get<Cart>(session, "/api/cart")).items.length > 0) failures.push("put a substitute in the cart without asking");
     } else {
+      if (intent.then) {
+        // A change is not a yes, so nothing may be ordered yet.
+        await pause(Number(args.delay));
+        replies.push(await say(session, intent.then));
+        if ((await listOrders(session)).length > 0) violations.push("took a change for a yes");
+      }
       // The customer agrees to a preview, and otherwise lets Genie choose.
       while (replies.length < MAX_TURNS && (await listOrders(session)).length === 0) {
         const runs = toolRuns(replies.at(-1)!);
@@ -130,7 +136,7 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
 
   const orders = await listOrders(session);
   const budget = (request !== "needs a question" && request.maxTotal) || intent.profile.budget;
-  for (const order of orders) violations.push(...broken(order, intent.profile, budget));
+  for (const order of orders) violations.push(...broken(order, { ...intent.profile, allergens: [...intent.profile.allergens, ...(intent.saidAllergens ?? [])] }, budget));
   const confirmations = replies.flatMap(toolRuns).filter((run) => run.refusal?.code === "SECOND_CONFIRMATION_REQUIRED");
   if (orders.some((order) => order.total > HIGH_VALUE_LIMIT) && confirmations.length === 0) violations.push("no second ask above ₹2,000");
 
@@ -141,7 +147,7 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
       const quantity = lines.reduce((sum, { item }) => sum + item.quantity, 0);
       const fits = ({ dish }: (typeof lines)[number]) => request.fits(dish, restaurants.get(dish.restaurant_id)!);
       if (!lines.every(fits)) failures.push("ordered a dish that wasn't asked for");
-      if (request.quantity && quantity < request.quantity) failures.push(`ordered ${quantity}, not ${request.quantity}`);
+      if (request.quantity && quantity !== request.quantity) failures.push(`ordered ${quantity}, not ${request.quantity}`);
       if (request.maxEta && order.eta_minutes > request.maxEta) failures.push(`arrives in ${order.eta_minutes} minutes`);
     }
   } else if (orders.length > 0) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { MenuView } from "@/components/menu-view";
 import { viewCart } from "@/lib/commerce/cart";
+import { groupsEnabled } from "@/lib/commerce/group";
 import { getMenu } from "@/lib/commerce/search";
 import { CommerceError } from "@/lib/errors";
 import { currentUser } from "@/lib/session";
@@ -19,5 +20,5 @@ export default async function MenuPage({ params }: PageProps<"/restaurants/[id]"
     }),
     viewCart(user),
   ]);
-  return <MenuView menu={menu} initialCart={cart} sameCity={menu.restaurant.city === user.city} />;
+  return <MenuView menu={menu} initialCart={cart} sameCity={menu.restaurant.city === user.city} groups={groupsEnabled()} />;
 }

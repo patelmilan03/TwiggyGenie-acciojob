@@ -196,6 +196,44 @@ export const orderItems = pgTable(
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] }), check("order_items_quantity_check", sql`${t.quantity} > 0`)],
 );
 
+/** A shared link that lets friends add dishes to the host's cart. */
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    code: text("code").primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt,
+  },
+  (t) => [index("group_orders_host_idx").on(t.hostId)],
+);
+
+/** Who added what. The host's cart stays the only thing that is ordered. */
+export const groupItems = pgTable(
+  "group_items",
+  {
+    code: text("code")
+      .notNull()
+      .references(() => groupOrders.code, { onDelete: "cascade" }),
+    // Random and known only to the friend's browser, so nobody can edit another person's dishes.
+    guestId: text("guest_id").notNull(),
+    guestName: text("guest_name").notNull(),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.code, t.guestId, t.dishId] }),
+    check("group_items_quantity_check", sql`${t.quantity} between 1 and ${sql.raw(String(MAX_QUANTITY))}`),
+  ],
+);
+
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),

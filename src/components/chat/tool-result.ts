@@ -58,10 +58,19 @@ const RUNNING: Record<ToolName, string> = {
   cancel_order: "Cancelling the order",
 };
 
+/** Refusals whose own message is an instruction to the model, in words for the customer. */
+const REFUSED: Record<string, string> = {
+  USER_CONFIRMATION_NEEDED: "Waiting for your yes before ordering",
+  SECOND_CONFIRMATION_REQUIRED: "Needs a second yes before ordering",
+  OVER_BUDGET: "The order is over your budget",
+  CART_CHANGED: "The cart changed, so it needs a new preview",
+  CONFIRMATION_EXPIRED: "That preview expired",
+};
+
 /** One plain line for each step in the trace. */
 export function describe(run: ToolRun): string {
   if (run.state === "running") return RUNNING[run.name] ?? "Working";
-  if (run.refusal) return run.refusal.message;
+  if (run.refusal) return REFUSED[run.refusal.code] ?? run.refusal.message;
 
   const search = dataOf(run, "search_restaurants");
   if (search) {

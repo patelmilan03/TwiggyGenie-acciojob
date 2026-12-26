@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CartTicket } from "@/components/cart-ticket";
 import { DishRow } from "@/components/dish-row";
+import { HostPanel } from "@/components/group/host-panel";
 import type { Cart, Menu } from "@/lib/contracts";
 
-export function MenuView({ menu, initialCart, sameCity }: { menu: Menu; initialCart: Cart; sameCity: boolean }) {
+export function MenuView({ menu, initialCart, sameCity, groups }: { menu: Menu; initialCart: Cart; sameCity: boolean; groups: boolean }) {
   const router = useRouter();
   const [cart, setCart] = useState(initialCart);
   const [onlySuitable, setOnlySuitable] = useState(true);
@@ -39,8 +40,9 @@ export function MenuView({ menu, initialCart, sameCity }: { menu: Menu; initialC
           ))}
         </ul>
       </div>
-      <div className="lg:sticky lg:top-20 lg:self-start">
+      <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
         <CartTicket cart={cart} onChange={setCart} onCheckout={() => router.push("/checkout")} />
+        {groups && !closedReason && <HostPanel restaurantId={restaurant.restaurant_id} onCart={setCart} />}
       </div>
     </div>
   );

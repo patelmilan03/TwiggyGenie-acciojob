@@ -94,53 +94,56 @@ export async function viewCart(user: User): Promise<Cart> {
 export type CartChange = { dish_id: string; quantity: number; mode: "add" | "set"; replace_cart: boolean };
 
 export async function changeCart(user: User, change: CartChange): Promise<Cart> {
-  return db().transaction(async (tx) => {
-    await lockCart(tx, user.id);
-    const before = await readCart(tx, user.id);
-    const current = before.lines.find(({ dish }) => dish.id === change.dish_id)?.quantity ?? 0;
-    const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
+  return db().transaction((tx) => changeCartIn(tx, user, change));
+}
 
-    const [found] = await tx
-      .select({ dish: dishes, restaurant: restaurants })
-      .from(dishes)
-      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
-      .where(eq(dishes.id, change.dish_id));
-    if (!found) throw new CommerceError("NOT_FOUND", `There is no dish ${change.dish_id}.`);
-    const { dish, restaurant } = found;
+/** The same change inside a transaction that the caller already has open. */
+export async function changeCartIn(tx: Db, user: User, change: CartChange): Promise<Cart> {
+  await lockCart(tx, user.id);
+  const before = await readCart(tx, user.id);
+  const current = before.lines.find(({ dish }) => dish.id === change.dish_id)?.quantity ?? 0;
+  const quantity = change.mode === "set" ? change.quantity : current + change.quantity;
 
-    if (quantity === 0) {
-      // Removing is always allowed, even for a dish that is no longer safe.
-      await tx
-        .delete(cartItems)
-        .where(sql`${cartItems.userId} = ${user.id} and ${cartItems.dishId} = ${change.dish_id}`);
-      if (before.lines.every(({ dish }) => dish.id === change.dish_id)) await clearCart(tx, user.id);
-      return toCart(user, await readCart(tx, user.id));
-    }
-    if (quantity > MAX_QUANTITY) {
-      throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
-    }
+  const [found] = await tx
+    .select({ dish: dishes, restaurant: restaurants })
+    .from(dishes)
+    .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .where(eq(dishes.id, change.dish_id));
+  if (!found) throw new CommerceError("NOT_FOUND", `There is no dish ${change.dish_id}.`);
+  const { dish, restaurant } = found;
 
-    assertSafe(user, dish);
-    if (!restaurant.isOpen) {
-      throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
-    }
-    if (before.restaurant && before.restaurant.id !== restaurant.id) {
-      if (!change.replace_cart) {
-        throw new CommerceError(
-          "CART_RESTAURANT_CONFLICT",
-          `The cart has dishes from ${before.restaurant.name}. One order can hold only one restaurant. ` +
-            `Ask the user whether to empty it and order from ${restaurant.name}.`,
-          { cart_restaurant: before.restaurant.name, new_restaurant: restaurant.name },
-        );
-      }
-      await clearCart(tx, user.id);
-    }
-
-    await tx.update(carts).set({ restaurantId: restaurant.id }).where(eq(carts.userId, user.id));
+  if (quantity === 0) {
+    // Removing is always allowed, even for a dish that is no longer safe.
     await tx
-      .insert(cartItems)
-      .values({ userId: user.id, dishId: dish.id, quantity })
-      .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity } });
+      .delete(cartItems)
+      .where(sql`${cartItems.userId} = ${user.id} and ${cartItems.dishId} = ${change.dish_id}`);
+    if (before.lines.every(({ dish }) => dish.id === change.dish_id)) await clearCart(tx, user.id);
     return toCart(user, await readCart(tx, user.id));
-  });
+  }
+  if (quantity > MAX_QUANTITY) {
+    throw new CommerceError("INVALID_INPUT", `You can order at most ${MAX_QUANTITY} of one dish.`);
+  }
+
+  assertSafe(user, dish);
+  if (!restaurant.isOpen) {
+    throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and can't take orders.`);
+  }
+  if (before.restaurant && before.restaurant.id !== restaurant.id) {
+    if (!change.replace_cart) {
+      throw new CommerceError(
+        "CART_RESTAURANT_CONFLICT",
+        `The cart has dishes from ${before.restaurant.name}. One order can hold only one restaurant. ` +
+          `Ask the user whether to empty it and order from ${restaurant.name}.`,
+        { cart_restaurant: before.restaurant.name, new_restaurant: restaurant.name },
+      );
+    }
+    await clearCart(tx, user.id);
+  }
+
+  await tx.update(carts).set({ restaurantId: restaurant.id }).where(eq(carts.userId, user.id));
+  await tx
+    .insert(cartItems)
+    .values({ userId: user.id, dishId: dish.id, quantity })
+    .onConflictDoUpdate({ target: [cartItems.userId, cartItems.dishId], set: { quantity } });
+  return toCart(user, await readCart(tx, user.id));
 }
