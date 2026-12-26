@@ -93,6 +93,8 @@ export function parseQuery(query = ""): ParsedQuery {
   );
   // "no peanuts, dairy or gluten". Later items must be allergens, so "no peanuts, noodles" still looks for noodles.
   text = text.replace(NEGATED_LIST, (_match, lead: string, first: string, rest: string) => {
+    // "no rush, paneer" names nothing to avoid, so what follows is the request itself.
+    if (isFiller(first)) return ` ${rest}`;
     avoid(first, lead.startsWith("allergic"));
     return rest.replace(LIST_ITEM, (part, item: string) => {
       if (!parseAllergen(item)) return ` ${part}`;
