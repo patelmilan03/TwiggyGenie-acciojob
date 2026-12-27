@@ -20,5 +20,5 @@ export default async function MenuPage({ params }: PageProps<"/restaurants/[id]"
     }),
     viewCart(user),
   ]);
-  return <MenuView menu={menu} initialCart={cart} sameCity={menu.restaurant.city === user.city} groups={groupsEnabled()} />;
+  return <MenuView menu={menu} diet={user.diet} initialCart={cart} sameCity={menu.restaurant.city === user.city} groups={groupsEnabled()} />;
 }

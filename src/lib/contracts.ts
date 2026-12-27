@@ -35,6 +35,7 @@ export const cartSchema = z.object({
       quantity: z.number(),
       unit_price: z.number(),
       line_total: z.number(),
+      spice_level: z.number().optional().describe("Two versions of a dish can share a name and differ only in this. Left out of past orders"),
     }),
   ),
   total: z.number(),

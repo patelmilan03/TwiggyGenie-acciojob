@@ -59,7 +59,10 @@ export function CartTicket({ cart, busy = false, onChange, onCheckout }: Props) 
             {cart.items.map((item) => (
               <li key={item.dish_id} className="tiffin-tier tier-settle mt-1">
                 <div className="flex justify-between gap-3 text-lg leading-snug font-semibold">
-                  <span>{item.name}</span>
+                  <span>
+                    {item.name}
+                    {item.spice_level !== undefined && <span className="block text-sm font-normal">Spice {item.spice_level} of 5</span>}
+                  </span>
                   <span className="tabular-nums">{rupees(item.line_total)}</span>
                 </div>
                 <div className="mt-1.5 flex items-center">

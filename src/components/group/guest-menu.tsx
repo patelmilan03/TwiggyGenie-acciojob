@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, messageOf } from "@/components/api";
 import { readTab, writeTab } from "@/components/chat/storage";
+import { DishMenu } from "@/components/dish-menu";
 import { DishFacts } from "@/components/dish-facts";
 import { AllergenChoices, DietChoices } from "@/components/profile-fields";
 import { Stepper } from "@/components/stepper";
@@ -10,6 +11,7 @@ import type { GroupView } from "@/lib/commerce/group";
 import { unsuitableReason } from "@/lib/commerce/safety";
 import type { Menu } from "@/lib/contracts";
 import type { Allergen, Diet } from "@/lib/domain";
+import { countDishes, sizeOf } from "@/lib/menu-order";
 import { GroupList } from "./group-list";
 
 type Guest = { id: string; name: string; diet: Diet; allergens: Allergen[] };
@@ -86,7 +88,7 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
     <>
       {title}
       <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3">
-        Hi {guest.name}. These {dishes.length} of {menu.dishes.length} dishes fit you.
+        Hi {guest.name}. {countDishes(dishes)} of the {countDishes(menu.dishes)} dishes here fit you.
       </p>
       <GroupList group={group} />
       {error && (
@@ -94,13 +96,20 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
           {error}
         </p>
       )}
-      <ul className="mt-4 divide-y divide-line rounded-2xl bg-card px-5">
-        {dishes.map((dish) => {
+      <DishMenu dishes={dishes} diet={guest.diet} startWith={({ dish_id }) => Boolean(mine[dish_id])}>
+        {({ dish, group: { versions }, choice }) => {
           const quantity = mine[dish.dish_id] ?? 0;
+          const others = versions.filter((version) => version.dish_id !== dish.dish_id && mine[version.dish_id]);
           return (
-            <li key={dish.dish_id} className="flex items-start justify-between gap-4 py-4">
+            <li className="flex items-start justify-between gap-4 py-4">
               <div className="min-w-0">
-                <DishFacts dish={dish} heading="h2" />
+                <DishFacts dish={dish} />
+                {choice}
+                {others.length > 0 && (
+                  <p className="mt-1 pl-6 text-sm text-ok">
+                    You also have {others.map((other) => `${mine[other.dish_id]} × ${sizeOf(other.name)}, spice ${other.spice_level}`).join(" and ")}.
+                  </p>
+                )}
               </div>
               {quantity === 0 ? (
                 <button type="button" className="btn-quiet shrink-0 max-sm:px-4" disabled={busy} aria-label={`Add ${dish.name}`} onClick={() => void choose(dish.dish_id, 1)}>
@@ -111,8 +120,8 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
               )}
             </li>
           );
-        })}
-      </ul>
+        }}
+      </DishMenu>
     </>
   );
 }

@@ -27,7 +27,7 @@ export type GroupView = {
   code: string;
   host_name: string;
   open: boolean;
-  items: { guest_name: string; dish_name: string; quantity: number }[];
+  items: { guest_name: string; dish_name: string; spice_level: number; quantity: number }[];
 };
 
 /** Reuses the host's open link for this restaurant, so a second tap doesn't split the group. */
@@ -102,7 +102,7 @@ async function findGroup(code: string) {
 export async function viewGroup(code: string): Promise<GroupView> {
   const { group, host } = await findGroup(code);
   const items = await db()
-    .select({ guest_name: groupItems.guestName, dish_name: dishes.name, quantity: groupItems.quantity })
+    .select({ guest_name: groupItems.guestName, dish_name: dishes.name, spice_level: dishes.spiceLevel, quantity: groupItems.quantity })
     .from(groupItems)
     .innerJoin(dishes, eq(dishes.id, groupItems.dishId))
     .where(eq(groupItems.code, code))

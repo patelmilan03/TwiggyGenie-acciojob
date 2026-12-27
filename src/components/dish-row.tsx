@@ -7,9 +7,9 @@ import { DishFacts } from "@/components/dish-facts";
 import { rupees } from "@/components/format";
 import type { Cart, Dish } from "@/lib/contracts";
 
-type Props = { dish: Dish; blockedReason?: string | null; onCart?: (cart: Cart) => void };
+type Props = { dish: Dish; choice?: React.ReactNode; blockedReason?: string | null; onCart?: (cart: Cart) => void };
 
-export function DishRow({ dish, blockedReason, onCart }: Props) {
+export function DishRow({ dish, choice, blockedReason, onCart }: Props) {
   const [note, setNote] = useState<{ ok: boolean; text: string }>();
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,6 +37,7 @@ export function DishRow({ dish, blockedReason, onCart }: Props) {
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
         <DishFacts dish={dish} dimmed={Boolean(blockedReason)} />
+        {choice}
         {blockedReason && <p className="mt-1 pl-6 text-sm text-chilli">{blockedReason}</p>}
         {note && (
           <p role="status" className={`mt-1 pl-6 text-sm ${note.ok ? "text-ok" : "text-chilli"}`}>
