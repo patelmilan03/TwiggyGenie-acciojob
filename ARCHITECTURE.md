@@ -37,6 +37,7 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 | `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it             |
 | `src/lib/agent/prompt.ts`                           | Genie's instructions                                                 |
 | `src/lib/agent/transcribe.ts`                       | Speech to text for browsers that can't do it themselves              |
+| `src/lib/agent/allergy.ts`                          | Finds an allergy in a message that no dish is labelled for          |
 | `src/lib/rate-limit.ts`                             | Limits on sign-in, chat, voice and group links                       |
 | `src/lib/menu-order.ts`                             | Groups the versions of a dish, and sorts menus                       |
 | `evals/run.ts`                                      | Runs the sample intents end to end                                   |
@@ -85,7 +86,7 @@ The chat also stops the model from raising the budget by itself. A higher `max_t
 | Risk                                    | What the server does                                                                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Allergens and diet saved in the profile | Checked when a dish is added, at preview and when the order is placed                                                                     |
-| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`. If no dish is labelled for it, such as sesame, the server refuses, and Genie's chat code blocks every other search and add in that reply |
+| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`. If no dish is labelled for it, such as sesame, the server refuses, and Genie's chat code blocks every other search and add in that reply. The chat also looks for such an allergy in the message itself, in case the model doesn't pass it on |
 | A spending limit mentioned only in chat | Not enforced by the server. The model has to pass it to `preview_order` as `max_total`. A budget saved in the profile always applies      |
 | An argument that a tool doesn't have    | Ignored, but the search result lists its city and every filter it used, so the assistant can see what was not applied                     |
 | Over budget                             | `preview_order` refuses. The assistant can pass a higher `max_total` once the user agrees, and the order then needs a second confirmation |

@@ -66,8 +66,9 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
 
   // Refuse what we can't check. Searching anyway would make the result look safe.
   const dishWords = new Set(everything.flatMap(({ dish }) => words(dish.name)));
-  const unknown = [...query.uncheckable, ...query.unwanted.filter((word) => !dishWords.has(word))];
-  if (unknown.length > 0) throw cannotCheck(unknown[0]);
+  if (query.uncheckable.length > 0) throw cannotCheck(query.uncheckable[0]);
+  const unknown = query.unwanted.find((word) => !dishWords.has(word));
+  if (unknown) throw cannotLeaveOut(unknown);
 
   const matchesText = ({ dish, restaurant }: Candidate) => {
     const cuisine = words(restaurant.cuisine);
@@ -133,6 +134,14 @@ export const cannotCheck = (thing: string) =>
     "ALLERGEN_UNKNOWN",
     `We can't check whether dishes contain "${thing}", because the menus have no label for it. Tell the user this and ask how to go on. ` +
       `Never say that a dish is free of it. Don't recommend or add a dish until the user has replied. Known allergens: ${ALLERGENS.join(", ")}.`,
+  );
+
+/** A dislike such as "without onion". It is no allergy, so Genie may search again and say what it couldn't check. */
+const cannotLeaveOut = (thing: string) =>
+  new CommerceError(
+    "INVALID_INPUT",
+    `We can't tell which dishes contain "${thing}", because the menus list only dish names and these allergens: ${ALLERGENS.join(", ")}. ` +
+      "Tell the user this. You can search again without it, but never say that a dish is free of it.",
   );
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };

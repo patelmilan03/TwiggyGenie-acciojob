@@ -50,9 +50,9 @@ describe("search", () => {
 
   it("refuses an allergy or ingredient it can't check", async () => {
     const user = await makeUser();
-    for (const query of ["noodles without mustard", "I am allergic to sesame, noodles"]) {
-      await expect(searchRestaurants(user, { query })).rejects.toEqual(code("ALLERGEN_UNKNOWN"));
-    }
+    await expect(searchRestaurants(user, { query: "I am allergic to sesame, noodles" })).rejects.toEqual(code("ALLERGEN_UNKNOWN"));
+    // A dislike is not an allergy, so it doesn't stop Genie from searching again.
+    await expect(searchRestaurants(user, { query: "noodles without mustard" })).rejects.toEqual(code("INVALID_INPUT"));
   });
 
   it("is not misled by a restaurant's name", async () => {

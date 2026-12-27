@@ -43,6 +43,9 @@ const ALLERGEN_WORDS: Record<string, readonly Allergen[]> = {
   nut: ["peanut", "tree_nut"],
   treenut: ["tree_nut"], almond: ["tree_nut"], cashew: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
   soya: ["soy"], soybean: ["soy"],
+  doodh: ["dairy"], dahi: ["dairy"], makhan: ["dairy"], gehu: ["gluten"], gehun: ["gluten"], anda: ["egg"], ande: ["egg"],
+  moongfali: ["peanut"], moongphali: ["peanut"], mungfali: ["peanut"], mungphali: ["peanut"],
+  kaju: ["tree_nut"], badam: ["tree_nut"], akhrot: ["tree_nut"], pista: ["tree_nut"], jhinga: ["shellfish"],
   prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"], crustacean: ["shellfish"], lobster: ["shellfish"],
 };
 

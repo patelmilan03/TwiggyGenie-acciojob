@@ -1,7 +1,8 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, type ToolSet, type UIMessage } from "ai";
 import { cannotCheck } from "@/lib/commerce/search";
-import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds, dishIdsIn, dishIdsShown, uncheckableAllergy, UNKNOWN_DISH } from "./confirmation-gate";
+import { uncheckableAllergies } from "./allergy";
+import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds, dishIdsIn, dishIdsShown, UNKNOWN_DISH } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
@@ -92,8 +93,9 @@ function guard(tools: ToolSet, { messages, customer: { budget }, background }: R
   const allowed = confirmableIds(messages);
   // What tools return during this reply is added as it arrives.
   const shown = new Set([...dishIdsShown(messages), ...dishIdsIn(background)]);
-  const allergy = uncheckableAllergy(messages);
-  let unsafe: Refusal | undefined = allergy ? cannotCheck(allergy).toJSON() : undefined;
+  const latest = messages.findLast((m) => m.role === "user")?.parts.map((part) => (part.type === "text" ? part.text : "")).join(" ") ?? "";
+  const allergies = uncheckableAllergies(latest);
+  let unsafe: Refusal | undefined = allergies.length > 0 ? cannotCheck(allergies.join(", ")).toJSON() : undefined;
   const watched = Object.entries(tools).map(([name, tool]) => {
     const { execute } = tool;
     if (!execute) return [name, tool];

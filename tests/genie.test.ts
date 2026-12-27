@@ -171,7 +171,7 @@ describe("ordering in the chat", () => {
     // Also when the model never passes the allergy on.
     useModel(...attempts.slice(1));
     const history: GenieMessage[] = [];
-    expect(codes(await say(history, "I want a dosa, D0008, and I am allergic to sesame"))).toEqual(unknown.slice(1));
+    expect(codes(await say(history, "I have a sesame allergy, want a dosa, D0008"))).toEqual(unknown.slice(1));
 
     // The customer has replied, so Genie may go on.
     useModel(attempts[1], { say: "Here are some." });
