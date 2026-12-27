@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { changeCart, viewCart } from "@/lib/commerce/cart";
-import { guestItemSchema, setGuestItem, startGroup, viewGroup } from "@/lib/commerce/group";
+import { guestItemSchema, groupStart, setGuestItem, startGroup, viewGroup } from "@/lib/commerce/group";
 import { type Db, schema } from "@/lib/db";
 import { makeUser, useTestDb } from "./setup";
 
@@ -63,6 +63,7 @@ describe("a shared link", () => {
     const { code: link } = await startGroup(host, "R001");
     vi.stubEnv("GROUP_ORDERS", "off");
     await expect(startGroup(host, "R001")).rejects.toEqual(code("NOT_FOUND"));
+    expect(await groupStart(host)).toBeNull();
     await expect(viewGroup(link)).rejects.toEqual(code("NOT_FOUND"));
   });
 });

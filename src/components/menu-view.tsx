@@ -5,17 +5,23 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
+import { DishMenu } from "@/components/dish-menu";
 import { DishRow } from "@/components/dish-row";
-import { HostPanel } from "@/components/group/host-panel";
+import { HostCard } from "@/components/group/host-panel";
+import type { GroupStart } from "@/lib/commerce/group";
 import type { Cart, Menu } from "@/lib/contracts";
+import type { Diet } from "@/lib/domain";
+import { countDishes } from "@/lib/menu-order";
 
-export function MenuView({ menu, initialCart, sameCity, groups }: { menu: Menu; initialCart: Cart; sameCity: boolean; groups: boolean }) {
+type Props = { menu: Menu; diet: Diet; initialCart: Cart; sameCity: boolean; groupStart: GroupStart | null };
+
+export function MenuView({ menu, diet, initialCart, sameCity, groupStart }: Props) {
   const router = useRouter();
   const [cart, setCart] = useState(initialCart);
   const [onlySuitable, setOnlySuitable] = useState(true);
   const { restaurant } = menu;
   const dishes = onlySuitable ? menu.dishes.filter((dish) => dish.suitable) : menu.dishes;
-  const hidden = menu.dishes.length - menu.dishes.filter((dish) => dish.suitable).length;
+  const hidden = countDishes(menu.dishes.filter((dish) => !dish.suitable));
   const closedReason = !restaurant.is_open ? "Closed right now" : !sameCity ? `Delivers in ${restaurant.city} only` : null;
 
   return (
@@ -38,17 +44,15 @@ export function MenuView({ menu, initialCart, sameCity, groups }: { menu: Menu; 
           </p>
         )}
         {dishes.length === 0 && <p className="mt-6">Nothing on this menu fits your profile. Ask Genie for a safe alternative.</p>}
-        <ul className="mt-4 divide-y divide-line rounded-2xl bg-card px-5">
-          {dishes.map((dish) => (
-            <DishRow key={dish.dish_id} dish={dish} blockedReason={dish.reason ?? closedReason} onCart={setCart} />
-          ))}
-        </ul>
+        <DishMenu dishes={dishes} diet={diet} startWith={({ dish_id }) => cart.items.some((item) => item.dish_id === dish_id)}>
+          {({ dish, choice }) => <DishRow dish={dish} choice={choice} blockedReason={dish.reason ?? closedReason} onCart={setCart} />}
+        </DishMenu>
       </div>
       <div className="space-y-4 lg:sticky lg:top-8 lg:self-start">
         <div className="max-lg:hidden">
           <CartTicket cart={cart} onChange={setCart} onCheckout={() => router.push("/checkout")} />
         </div>
-        {groups && !closedReason && <HostPanel restaurantId={restaurant.restaurant_id} onCart={setCart} />}
+        {groupStart && !closedReason && <HostCard start={groupStart} restaurant={{ id: restaurant.restaurant_id, name: restaurant.name }} onCart={setCart} />}
       </div>
       {cart.items.length > 0 ? (
         <div className="sticky bottom-0 -mx-4 bg-paper px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">

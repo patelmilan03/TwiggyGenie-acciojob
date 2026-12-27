@@ -6,9 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/components/api";
 import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
-import { parseError } from "@/lib/agent/errors";
+import { HostPanel, useHostGroup } from "@/components/group/host-panel";
+import { isKeyWorthTrying, parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
+import type { GroupStart } from "@/lib/commerce/group";
 import type { Cart } from "@/lib/contracts";
 import type { Suggestion } from "@/lib/suggestions";
 import { Message } from "./message";
@@ -20,6 +22,7 @@ import { speak, stopSpeaking } from "./speech";
 import { VoiceButton } from "./voice-button";
 
 const OWN_KEY = "genie-own-key";
+const DOUBLE_TAP_MS = 700;
 const STARTERS = [
   "Something spicy under ₹300 in 30 minutes",
   "Kuch halka sa, zyada teekha nahi",
@@ -27,18 +30,20 @@ const STARTERS = [
   "Surprise me with a dessert",
 ];
 
-type Props = { userId: string; name: string; suggestion: Suggestion | null };
+type Props = { userId: string; name: string; suggestion: Suggestion | null; groupStart: GroupStart | null };
 
-export default function Chat({ userId, name, suggestion }: Props) {
+export default function Chat({ userId, name, suggestion, groupStart }: Props) {
   const chatKey = `genie-chat-${userId}`;
   const [ownKey, setOwnKey] = useState<OwnKey | null>(() => readTab<OwnKey>(OWN_KEY));
   const [cart, setCart] = useState<Cart | null>(null);
+  const hostGroup = useHostGroup(groupStart?.group ?? null, setCart);
   const [input, setInput] = useState("");
   const [initialMessages] = useState(() => readTab<GenieMessage[]>(chatKey) ?? []);
   const [transport] = useState(() => new DefaultChatTransport<GenieMessage>({ api: "/api/chat" }));
   const end = useRef<HTMLDivElement>(null);
   const keyDialog = useRef<HTMLDialogElement>(null);
   const spoken = useRef(false); // the last message was spoken, so the answer is too
+  const sentAt = useRef(0);
   const cartSheet = useRef<HTMLDialogElement>(null);
 
   const { messages, sendMessage, regenerate, setMessages, status, error, stop, clearError } = useChat<GenieMessage>({
@@ -58,7 +63,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
   const latest = messages.at(-1);
   // The server adds the timing last, so a reply without it was cut off.
   const cutOff = status === "ready" && latest !== undefined && !latest.metadata?.latencyMs;
-  const needsKey = problem !== undefined && problem.code !== "INTERNAL";
+  const needsKey = problem !== undefined && isKeyWorthTrying(problem.code);
 
   const refreshCart = useCallback(() => {
     api<Cart>("/api/cart").then(setCart, () => {});
@@ -81,9 +86,15 @@ export default function Chat({ userId, name, suggestion }: Props) {
     stopSpeaking();
     spoken.current = bySpeech;
     clearError();
+    sentAt.current = Date.now();
     void sendMessage({ text: trimmed }, optionsFor(ownKey));
     setInput("");
     cartSheet.current?.close();
+  }
+
+  /** Stop takes the place of Send, so the second tap of a double tap lands on it. That tap didn't mean stop. */
+  function stopReply() {
+    if (Date.now() - sentAt.current > DOUBLE_TAP_MS) void stop();
   }
 
   function saveKey(value: OwnKey | null) {
@@ -108,6 +119,14 @@ export default function Chat({ userId, name, suggestion }: Props) {
   );
   const keyNote = (
     <OwnKeyNote value={ownKey} highlight={needsKey} onOpen={() => keyDialog.current?.showModal()} onRemove={() => saveKey(null)} />
+  );
+
+  const groupCard = groupStart && (
+    <HostPanel
+      host={hostGroup}
+      restaurants={groupStart.restaurants}
+      restaurant={cart?.restaurant && { id: cart.restaurant.restaurant_id, name: cart.restaurant.name }}
+    />
   );
 
   return (
@@ -144,7 +163,12 @@ export default function Chat({ userId, name, suggestion }: Props) {
               </button>
             </div>
           )}
-          {(needsKey || messages.length === 0) && <div className="max-w-md lg:hidden">{keyNote}</div>}
+          {(needsKey || messages.length === 0) && (
+            <div className="max-w-md space-y-4 lg:hidden">
+              {messages.length === 0 && groupCard}
+              {keyNote}
+            </div>
+          )}
           <div ref={end} className="scroll-mb-32" />
         </div>
 
@@ -181,7 +205,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
               </div>
             )}
             {working ? (
-              <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
+              <button type="button" className="btn-quiet min-h-12" onClick={stopReply}>
                 Stop
               </button>
             ) : (
@@ -201,6 +225,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
       <div className="hidden lg:block">
         <div className="sticky top-0 max-h-dvh space-y-4 overflow-y-auto py-6">
           {ticket}
+          {groupCard}
           {keyNote}
         </div>
       </div>
@@ -209,6 +234,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
       <dialog ref={cartSheet} aria-label="Your cart" className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-paper text-ink backdrop:bg-ink/50 lg:hidden">
         <div className="space-y-3 p-3">
           {ticket}
+          {groupCard}
           <button type="button" className="btn-quiet w-full" onClick={() => cartSheet.current?.close()}>
             Close
           </button>

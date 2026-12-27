@@ -87,6 +87,7 @@ export function cartItemsView(lines: CartContents["lines"]): Cart["items"] {
     quantity,
     unit_price: dish.price,
     line_total: dish.price * quantity,
+    spice_level: dish.spiceLevel,
   }));
 }
 
@@ -125,7 +126,7 @@ function toCart(user: User, contents: CartContents, conditionsChanged: string | 
     total,
     eta_minutes: cartEta(user, contents),
     budget: user.budget,
-    warnings,
+    warnings: [...new Set(warnings)], // two versions of a dish share a name
     conditions_changed: conditionsChanged,
   };
 }

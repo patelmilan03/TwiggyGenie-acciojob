@@ -241,9 +241,35 @@ describe("chat requests", () => {
     expect(await response.text()).not.toContain("sk-visitor-key");
   });
 
-  it("are limited to twenty a minute for each customer", async () => {
-    for (let i = 0; i < 20; i++) expect((await send("{")).status).toBe(400);
-    expect((await send({ messages })).status).toBe(429);
+  it("are limited to ten a minute for each customer", async () => {
+    useModel({ say: "Hi!" });
+    for (let i = 0; i < 10; i++) await (await send({ messages })).text();
+    const response = await send({ messages });
+    expect(response.status).toBe(429);
+    expect((await response.json()).code).toBe("TOO_FAST");
+    expect(seen).toHaveLength(10);
+  });
+
+  it("reach the model once when the same message is sent several times at once", async () => {
+    useModel({ say: "Hi!" });
+    const responses = await Promise.all([send({ messages }), send({ messages }), send({ messages })]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 429, 429]);
+    const bodies = await Promise.all(responses.map((response) => response.text()));
+    expect(bodies.filter((body) => body.includes("STILL_ANSWERING"))).toHaveLength(2);
+    expect(seen).toHaveLength(1);
+    // The reply has been read to its end, so the next message is welcome.
+    expect((await send({ messages })).status).toBe(200);
+  });
+
+  it("don't wait for a reply that was stopped or that failed", async () => {
+    useModel({ say: "Hi!" });
+    await (await send({ messages })).body!.cancel();
+    expect((await send({ messages })).status).toBe(200);
+    jar.clear();
+    await startSession((await makeUser()).id);
+    models.free = [];
+    expect((await send({ messages })).status).toBe(503);
+    expect((await send({ messages })).status).toBe(503);
   });
 
   it("explain when no model key is set up", async () => {

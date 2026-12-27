@@ -7,11 +7,12 @@ import { MAX_QUANTITY } from "../domain";
 import { CommerceError } from "../errors";
 import { momentIn } from "../moment";
 import { profileSchema, type User } from "../users";
+import { listRestaurants } from "./browse";
 import { changeCartIn, lockCart, outOfArea, readCart } from "./cart";
 import { getMenu } from "./search";
 import { assertSafe } from "./safety";
 
-const { dishes, groupItems, groupOrders, orders, users } = schema;
+const { dishes, groupItems, groupOrders, orders, restaurants, users } = schema;
 const LIFETIME_MS = 3 * 60 * 60_000;
 
 /** Group orders are a bonus feature. Set GROUP_ORDERS=off to turn them off. */
@@ -25,10 +26,27 @@ export const guestItemSchema = z.object({
 
 export type GroupView = {
   code: string;
+  restaurant: { id: string; name: string };
   host_name: string;
   open: boolean;
-  items: { guest_name: string; dish_name: string; quantity: number }[];
+  items: { guest_name: string; dish_name: string; spice_level: number; quantity: number }[];
 };
+
+/** What the host's own card needs: the link already open, if any, and where a new one can start. */
+export type GroupStart = { group: GroupView | null; restaurants: { id: string; name: string }[] };
+
+/** Null when group orders are switched off, so pages leave the card out. */
+export async function groupStart(host: User): Promise<GroupStart | null> {
+  if (!groupsEnabled()) return null;
+  const [restaurants, [latest]] = await Promise.all([
+    listRestaurants(host.city),
+    db().select().from(groupOrders).where(eq(groupOrders.hostId, host.id)).orderBy(desc(groupOrders.createdAt)).limit(1),
+  ]);
+  return {
+    group: latest && (await isOpen(latest)) ? await viewGroup(latest.code) : null,
+    restaurants: restaurants.filter(({ isOpen }) => isOpen).map(({ id, name }) => ({ id, name })),
+  };
+}
 
 /** Reuses the host's open link for this restaurant, so a second tap doesn't split the group. */
 export async function startGroup(host: User, restaurantId: string): Promise<GroupView> {
@@ -90,9 +108,10 @@ async function isOpen(group: GroupRow, tx: Db = db()): Promise<boolean> {
 
 async function findGroup(code: string) {
   const [row] = await db()
-    .select({ group: groupOrders, host: users })
+    .select({ group: groupOrders, host: users, restaurant: { id: restaurants.id, name: restaurants.name } })
     .from(groupOrders)
     .innerJoin(users, eq(users.id, groupOrders.hostId))
+    .innerJoin(restaurants, eq(restaurants.id, groupOrders.restaurantId))
     .where(eq(groupOrders.code, code));
   if (!row || !groupsEnabled()) throw new CommerceError("NOT_FOUND", "This group order link isn't valid.");
   return row;
@@ -100,14 +119,14 @@ async function findGroup(code: string) {
 
 /** What anyone with the link may see: first names and dishes, never the host's address, allergies or email. */
 export async function viewGroup(code: string): Promise<GroupView> {
-  const { group, host } = await findGroup(code);
+  const { group, host, restaurant } = await findGroup(code);
   const items = await db()
-    .select({ guest_name: groupItems.guestName, dish_name: dishes.name, quantity: groupItems.quantity })
+    .select({ guest_name: groupItems.guestName, dish_name: dishes.name, spice_level: dishes.spiceLevel, quantity: groupItems.quantity })
     .from(groupItems)
     .innerJoin(dishes, eq(dishes.id, groupItems.dishId))
     .where(eq(groupItems.code, code))
     .orderBy(asc(groupItems.guestName), asc(dishes.name));
-  return { code, host_name: host.name.split(" ")[0], open: await isOpen(group), items };
+  return { code, restaurant, host_name: host.name.split(" ")[0], open: await isOpen(group), items };
 }
 
 /** The menu without anything about the host's diet. The friend's own diet is applied in the page and again below. */
