@@ -134,7 +134,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | Bonus | Hinglish chat | Done, checked on the live site with a real model |
 | Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
 | Bonus | Notice when the time or weather has changed since the cart was last changed | Built. Covered by unit tests, with stand-in weather |
-| Bonus | Group orders | Done, checked on the preview site |
+| Bonus | Group orders | Done, checked on the preview site. A friend's dish and its warning to the host were also checked on the live site |
 | Bonus | Voice | Built, and tried with real speech |
 
 Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
@@ -190,5 +190,6 @@ Milan made the product decisions and set how the work was done. Claude (Claude C
 | 26 Dec | Planning | Approved the roadmap. Chose Neon, free models only (Gemini, then Groq), the strict budget rule, bring-your-own-key and the bonuses | Read the brief, analysed the dataset, proposed the architecture |
 | 26 Dec | Backend and MCP server | Chose Neon and the strict budget block, asked for the keep-alive job and for the database to wake when someone opens the site, approved the ordering and confirmation rules, set up the databases and keys, and asked for CI tests and a separate audit | Wrote the code and tests |
 | 26 Dec | Genie, web pages and evals | Chose the teal and brass tiffin design over several other directions, decided that a friend's own diet limits their dishes in a group order, and asked for the out-of-tokens note | Wrote the code, tests and evals, tested the preview and fixed what it found |
+| 27 Dec | Menus, chat limits and audit fixes | Noticed that repeated sends used up the free model limit, that menus were hard to choose from by spice and size and had no sorting, and that the group link was hard to find, and decided how each should work. Brought in outside audits, passed on which findings to fix, and kept to free models | Checked each finding in the code, wrote the fixes and tests, and ran the evals again |
 
 Problems found while checking the AI's own code are in [ARCHITECTURE.md](ARCHITECTURE.md#what-broke).
