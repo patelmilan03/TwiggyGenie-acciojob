@@ -24,6 +24,12 @@ export function PreviewCard({ preview, active, onAnswer }: Props) {
       <p className="mt-1 text-sm text-muted">
         About {preview.eta_minutes} minutes to {preview.address}
       </p>
+      {/* A chat saved in the browser before this field existed has no warnings. */}
+      {preview.warnings?.map((warning) => (
+        <p key={warning} className="mt-3 rounded-xl bg-sun-soft px-4 py-2 text-sm">
+          {warning}
+        </p>
+      ))}
       {active && (
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={() => onAnswer("Yes, place the order.")}>

@@ -147,3 +147,22 @@ describe("delivery time", () => {
     expect(etaMinutes(20, { lat: lat + 0.01, lng }, "Pune")).toBe(23);
   });
 });
+
+describe("what a search says it did", () => {
+  it("names the city and only the limits it used", async () => {
+    const user = await makeUser({ city: "Pune", diet: "veg", allergens: ["peanut"] });
+    const plain = await searchRestaurants(user, {});
+    expect(plain.city).toBe("Pune");
+    expect(JSON.parse(JSON.stringify(plain.applied_filters))).toEqual({ diet: "veg", exclude_allergens: ["peanut"] });
+
+    const { applied_filters } = await searchRestaurants(user, { query: "paneer under 300", min_spice: 2, exclude_allergens: ["milk"] });
+    expect(applied_filters).toMatchObject({ query: "paneer under 300", max_price: 300, min_spice: 2 });
+    expect([...applied_filters.exclude_allergens].sort()).toEqual(["dairy", "peanut"]);
+  });
+
+  it("reports the limits when nothing matches too", async () => {
+    const result = await searchRestaurants(await makeUser(), { max_price: 1 });
+    expect(result.no_match_reason).not.toBeNull();
+    expect(result.applied_filters.max_price).toBe(1);
+  });
+});

@@ -42,11 +42,15 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const eater = { diet: user.diet, allergens: [...new Set<Allergen>([...user.allergens, ...extraAllergens, ...query.excludeAllergens])] };
 
   // A typed filter wins over the same limit written in the query.
-  const minSpice = input.min_spice ?? query.minSpice ?? 0;
-  const maxSpice = input.max_spice ?? query.maxSpice ?? 5;
-  const maxPrice = input.max_price ?? query.maxPrice ?? Infinity;
-  const maxEta = input.max_eta_minutes ?? query.maxEta ?? Infinity;
-  const vegOnly = input.veg_only || query.vegOnly;
+  const limits = {
+    veg_only: input.veg_only || query.vegOnly || undefined,
+    max_price: input.max_price ?? query.maxPrice,
+    min_rating: input.min_rating,
+    max_eta_minutes: input.max_eta_minutes ?? query.maxEta,
+    min_spice: input.min_spice ?? query.minSpice,
+    max_spice: input.max_spice ?? query.maxSpice,
+  };
+  const { veg_only: vegOnly, min_spice: minSpice = 0, max_spice: maxSpice = 5, max_price: maxPrice = Infinity, max_eta_minutes: maxEta = Infinity } = limits;
   const cuisineTerms = parseQuery(input.cuisine).terms;
   const asked = [input.query, input.cuisine].filter(Boolean).join(" ") || "your request";
 
@@ -100,6 +104,15 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const ranked = [...groups.values()].sort((a, b) => b[0].restaurant.rating - a[0].restaurant.rating);
 
   return {
+    city: user.city,
+    // Assistants sometimes send arguments that don't exist, so say what was really used.
+    applied_filters: {
+      diet: eater.diet,
+      exclude_allergens: eater.allergens,
+      query: input.query || undefined,
+      cuisine: input.cuisine || undefined,
+      ...limits,
+    },
     restaurants: ranked.slice(0, RESTAURANT_LIMIT).map((group) => ({
       restaurant_id: group[0].restaurant.id,
       name: group[0].restaurant.name,

@@ -56,6 +56,14 @@ describe("MCP server", () => {
     for (const tool of tools) expect(tool).toMatchObject({ inputSchema: { type: "object" }, outputSchema: { type: "object" } });
   });
 
+  it("shows that an unknown argument was not applied", async () => {
+    const call = await connect({ diet: "veg", city: "Bengaluru" });
+    const { data, isError } = await call("search_restaurants", { price_max: 100, city: "Mumbai", max_eta_minutes: 40 });
+    expect(isError).toBe(false);
+    expect(data.city).toBe("Bengaluru");
+    expect(data.applied_filters).toEqual({ diet: "veg", exclude_allergens: [], max_eta_minutes: 40 });
+  });
+
   it("rejects a missing or wrong token", async () => {
     for (const headers of [{}, { Authorization: "Bearer nope" }] as HeadersInit[]) {
       expect((await mcp(new Request(URL_, { method: "POST", headers, body: "{}" }))).status).toBe(401);

@@ -135,7 +135,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
 | Bonus | Notice when the time or weather has changed since the cart was last changed | Built. Covered by unit tests, with stand-in weather |
 | Bonus | Group orders | Done, checked on the preview site |
-| Bonus | Voice | Built. Not yet checked with a real recording |
+| Bonus | Voice | Built, and tried with real speech |
 
 Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
 

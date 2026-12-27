@@ -114,4 +114,13 @@ describe("group orders", () => {
     await setGuestItem(link, pick(KABIR, "D0001", 1));
     await expect(placeOrder(host.id, preview.confirmation_id)).rejects.toEqual(code("CART_CHANGED"));
   });
+  it("warns the host about a friend's dish in the preview, as in the cart", async () => {
+    const host = await makeUser({ diet: "veg" });
+    const { code: link } = await startGroup(host, "R001");
+    const meat = first(await getMenu(host, "R001"), (dish) => dish.veg_type === "nonveg");
+    await setGuestItem(link, pick(RIYA, meat, 1));
+    const { warnings } = await previewOrder(host);
+    expect(warnings).toEqual([expect.stringMatching(/is only for your friends/)]);
+    expect(warnings).toEqual((await viewCart(host)).warnings);
+  });
 });
