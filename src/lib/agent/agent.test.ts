@@ -159,7 +159,7 @@ describe("model choice", () => {
   it("only offers models that have a key", () => {
     expect(freeCandidates({}).length).toBe(0);
     const ids = freeCandidates({ GROQ_API_KEY: "k" }).map((c) => c.id);
-    expect(ids).toEqual(["groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"]);
+    expect(ids).toEqual(["groq/openai/gpt-oss-120b"]);
     expect(freeCandidates({ GOOGLE_GENERATIVE_AI_API_KEY: "k", GROQ_API_KEY: "k" })[0].id).toMatch(/^google\//);
   });
 
