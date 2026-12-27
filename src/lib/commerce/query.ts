@@ -9,7 +9,7 @@ const FILLER = new Set(
     "something some any anything food dish meal lunch dinner breakfast snack item option restaurant place " +
     "good nice best great tasty light fresh cheap quick fast hot jain non nonveg nonvegetarian veg vegetarian spicy mild but very extra cheapest delivery " +
     "one two three four five six seven eight nine ten person people office home family friend party serving plate portion rupee r inr minute min allergic allergy allergie " +
-    "no not have all both known rush hurry preference problem issue worry restriction limit particular"
+    "no not have all both known rush hurry preference problem issue worry restriction limit particular nothing none"
   ).split(" "),
 );
 
@@ -57,7 +57,9 @@ export function parseQuery(query = ""): ParsedQuery {
     .toLowerCase()
     .replace(/(\d),(?=\d)/g, "$1")
     .replace(/₹/g, " ")
-    .replace(/’/g, "'");
+    .replace(/’/g, "'")
+    .replace(/\bi'(?:m|ve|d|ll)\b/g, "i")
+    .replace(/\b(?:cow|buffalo|goat)(?:'?s'?)?\s+(?=milk|cheese|butter|ghee)/g, "");
 
   /** Removes each match from the text after reading it, so it isn't matched against names later. */
   const take = (pattern: RegExp, read: (match: string[]) => void) => {

@@ -55,7 +55,13 @@ const ALLERGEN_WORDS: Record<string, readonly Allergen[]> = {
  * allergen that no dish is labelled with would protect nobody.
  */
 export function parseAllergen(input: string): readonly Allergen[] | null {
-  const word = input.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const word = input
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_")
+    // "Cow's milk" is still milk, and "dairy products" are still dairy.
+    .replace(/^(?:cow|buffalo|goat)(?:['’]?s['’]?)?_/, "")
+    .replace(/_(?:products?|proteins?|allergy)$/, "");
   for (const form of [word, word.replace(/s$/, "")]) {
     if ((ALLERGENS as readonly string[]).includes(form)) return [form as Allergen];
     const mapped = ALLERGEN_WORDS[form.replace(/_/g, "")];

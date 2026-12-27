@@ -55,6 +55,19 @@ describe("search", () => {
     await expect(searchRestaurants(user, { query: "noodles without mustard" })).rejects.toEqual(code("INVALID_INPUT"));
   });
 
+  it("reads cow's milk as dairy, and an allergy to nothing as none", async () => {
+    const user = await makeUser();
+    const noodles = await searchRestaurants(user, { query: "noodles", exclude_allergens: ["dairy"] });
+    for (const input of [
+      { query: "noodles, I'm allergic to cow's milk" },
+      { query: "noodles", exclude_allergens: ["cow's milk"] },
+    ]) {
+      expect((await searchRestaurants(user, input)).restaurants).toEqual(noodles.restaurants);
+    }
+    const all = await searchRestaurants(user, { query: "noodles" });
+    expect((await searchRestaurants(user, { query: "noodles, allergic to nothing" })).restaurants).toEqual(all.restaurants);
+  });
+
   it("is not misled by a restaurant's name", async () => {
     // "Biryani Express 31" in Bengaluru sells desserts.
     const result = await searchRestaurants(await makeUser(), { query: "biryani" });
