@@ -1,16 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": [
-    "sin1"
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/keep-alive",
-      "schedule": "0 3 * * *"
-    }
-  ],
-  "env": {
-    "GENIE_MODELS": "groq/openai/gpt-oss-120b"
-  }
+  "regions": ["sin1"],
+  "crons": [{ "path": "/api/cron/keep-alive", "schedule": "0 3 * * *" }]
 }
