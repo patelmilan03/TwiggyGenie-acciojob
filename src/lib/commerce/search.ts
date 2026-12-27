@@ -128,10 +128,11 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   };
 }
 
-const cannotCheck = (thing: string) =>
+export const cannotCheck = (thing: string) =>
   new CommerceError(
-    "INVALID_INPUT",
-    `We can't check whether dishes contain "${thing}". Tell the user. Known allergens: ${ALLERGENS.join(", ")}.`,
+    "ALLERGEN_UNKNOWN",
+    `We can't check whether dishes contain "${thing}", because the menus have no label for it. Tell the user this and ask how to go on. ` +
+      `Never say that a dish is free of it. Don't recommend or add a dish until the user has replied. Known allergens: ${ALLERGENS.join(", ")}.`,
   );
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };

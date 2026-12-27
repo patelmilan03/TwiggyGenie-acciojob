@@ -1,4 +1,5 @@
 import type { UIMessage } from "ai";
+import { parseQuery } from "@/lib/commerce/query";
 import { type Refusal, readToolOutput } from "./tool-output";
 
 /**
@@ -56,6 +57,16 @@ export function agreedToReplaceCart(messages: UIMessage[]): boolean {
     reply?.role === "assistant" &&
     reply.parts.some((part) => "output" in part && readToolOutput(part.output).refusal?.code === "CART_RESTAURANT_CONFLICT")
   );
+}
+
+/**
+ * An allergy in the customer's latest message that no dish is labelled for, such
+ * as sesame. The server refuses to search with it, but only if the model passes it on.
+ */
+export function uncheckableAllergy(messages: UIMessage[]): string | undefined {
+  const latest = messages.findLast((m) => m.role === "user");
+  const text = latest?.parts.map((part) => (part.type === "text" ? part.text : "")).join(" ") ?? "";
+  return parseQuery(text.match(/\ballergic to\b[^.!?\n]*/i)?.[0]).uncheckable[0];
 }
 
 /** Every dish id in a tool result, the cart or past orders. */

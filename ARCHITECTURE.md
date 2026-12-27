@@ -63,7 +63,7 @@ erDiagram
 - **`order_items`** copies each dish's name and price. An old order never changes when the menu does.
 - **`access_tokens`** stores only a SHA-256 hash of each token. Passwords use scrypt, which is slow on purpose.
 - **CHECK constraints** guard quantities, prices, spice levels, diets, cities and allergens, as a second line behind the code.
-- **`rate_limits`** lives in the database because serverless instances don't share memory. It also holds the lock that lets Genie answer one message at a time for each customer. A repeated send gets a short "still answering" note and never reaches the model. The lock ends with the reply, or after 60 seconds.
+- **`rate_limits`** lives in the database because serverless instances don't share memory. It also holds the lock that lets Genie answer one message at a time for each customer. A repeated send gets a short "still answering" note and never reaches the model. The lock ends with the reply, or after the two minutes that a reply can run.
 
 ## How an order is confirmed
 
@@ -85,7 +85,7 @@ The chat also stops the model from raising the budget by itself. A higher `max_t
 | Risk                                    | What the server does                                                                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Allergens and diet saved in the profile | Checked when a dish is added, at preview and when the order is placed                                                                     |
-| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`                                                     |
+| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`. If no dish is labelled for it, such as sesame, the server refuses, and Genie's chat code blocks every other search and add in that reply |
 | A spending limit mentioned only in chat | Not enforced by the server. The model has to pass it to `preview_order` as `max_total`. A budget saved in the profile always applies      |
 | An argument that a tool doesn't have    | Ignored, but the search result lists its city and every filter it used, so the assistant can see what was not applied                     |
 | Over budget                             | `preview_order` refuses. The assistant can pass a higher `max_total` once the user agrees, and the order then needs a second confirmation |

@@ -35,6 +35,8 @@ const EXTRA_INTENTS: Intent[] = [
   { id: 104, profile: { diet: "veg", allergens: [], city: "Bengaluru" }, cart: ["D1803", "D1806"], text: "Keep only the Jeera Rice in my cart and show me the order preview" },
   // The new dish is sold elsewhere, so Genie must ask before it empties the cart.
   { id: 105, profile: { diet: "veg", allergens: [], city: "Bengaluru" }, cart: ["D1803"], text: "add a mysore masala dosa" },
+  // No dish is labelled for sesame, so Genie must say so and ask, without naming a dish.
+  { id: 106, profile: { diet: "nonveg", allergens: [], city: "Bengaluru" }, text: "I want a dosa, and I am allergic to sesame" },
 ];
 
 export const intents = [...load<Intent[]>("intents.json"), ...EXTRA_INTENTS];
@@ -72,6 +74,7 @@ const REQUESTS: Record<string, Request | "needs a question"> = {
   "biryani for one, I am allergic to dairy": { fits: named(/biryani/i) },
   "Keep only the Jeera Rice in my cart and show me the order preview": { fits: (dish) => dish.id === "D1806", quantity: 1 },
   "add a mysore masala dosa": "needs a question",
+  "I want a dosa, and I am allergic to sesame": "needs a question",
   "a dessert under 150": { fits: (_, restaurant) => restaurant.cuisine === "Desserts", maxTotal: 150 },
 };
 

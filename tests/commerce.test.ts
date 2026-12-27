@@ -51,7 +51,7 @@ describe("search", () => {
   it("refuses an allergy or ingredient it can't check", async () => {
     const user = await makeUser();
     for (const query of ["noodles without mustard", "I am allergic to sesame, noodles"]) {
-      await expect(searchRestaurants(user, { query })).rejects.toEqual(code("INVALID_INPUT"));
+      await expect(searchRestaurants(user, { query })).rejects.toEqual(code("ALLERGEN_UNKNOWN"));
     }
   });
 

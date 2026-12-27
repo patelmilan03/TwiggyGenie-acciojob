@@ -112,7 +112,7 @@ describe("when nothing matches", () => {
   });
 
   it("refuses an extra allergen it can't check", async () => {
-    await expect(searchRestaurants(await makeUser(), { exclude_allergens: ["sesame"] })).rejects.toEqual(code("INVALID_INPUT"));
+    await expect(searchRestaurants(await makeUser(), { exclude_allergens: ["sesame"] })).rejects.toEqual(code("ALLERGEN_UNKNOWN"));
   });
 });
 

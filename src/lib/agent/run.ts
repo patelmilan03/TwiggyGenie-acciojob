@@ -1,14 +1,17 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { convertToModelMessages, isStepCount, pruneMessages, streamText, type ToolSet, type UIMessage } from "ai";
-import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds, dishIdsIn, dishIdsShown, UNKNOWN_DISH } from "./confirmation-gate";
+import { cannotCheck } from "@/lib/commerce/search";
+import { agreedToReplaceCart, agreedToSpend, CONFIRMATION_NEEDED, confirmableIds, dishIdsIn, dishIdsShown, uncheckableAllergy, UNKNOWN_DISH } from "./confirmation-gate";
 import { GenieError } from "./errors";
 import { type Candidate, createFallbackModel } from "./fallback-model";
 import type { OwnKey } from "./own-key";
 import { type Background, buildInstructions, type CustomerContext } from "./prompt";
 import { freeCandidates, ownKeyCandidate } from "./providers";
-import { refusalOutput } from "./tool-output";
+import { readToolOutput, type Refusal, refusalOutput } from "./tool-output";
 
 const MAX_STEPS = 10;
+/** Without these, a second search can't make a dish look safe. */
+const FINDS_DISHES = new Set(["search_restaurants", "get_menu"]);
 const cooldowns = new Map<string, number>();
 
 /** One model call within a reply. */
@@ -77,7 +80,8 @@ export async function runGenie(options: RunOptions) {
 
 /**
  * The chat's own rules on top of the server's: no order without a seen preview,
- * no higher limit or emptied cart without the customer, and no guessed dishes.
+ * no higher limit or emptied cart without the customer, no guessed dishes, and
+ * no dish at all in a reply that has to say an allergy can't be checked.
  */
 function guard(tools: ToolSet, { messages, customer: { budget }, background }: RunOptions): ToolSet {
   const { place_order: place, preview_order: preview, add_to_cart: add } = tools;
@@ -88,11 +92,16 @@ function guard(tools: ToolSet, { messages, customer: { budget }, background }: R
   const allowed = confirmableIds(messages);
   // What tools return during this reply is added as it arrives.
   const shown = new Set([...dishIdsShown(messages), ...dishIdsIn(background)]);
+  const allergy = uncheckableAllergy(messages);
+  let unsafe: Refusal | undefined = allergy ? cannotCheck(allergy).toJSON() : undefined;
   const watched = Object.entries(tools).map(([name, tool]) => {
     const { execute } = tool;
     if (!execute) return [name, tool];
     const watch = async (input: unknown, context: Parameters<typeof execute>[1]) => {
+      if (unsafe && FINDS_DISHES.has(name)) return refusalOutput(unsafe);
       const output: unknown = await execute(input, context);
+      const { refusal } = readToolOutput(output);
+      if (refusal?.code === "ALLERGEN_UNKNOWN") unsafe = refusal;
       dishIdsIn(output).forEach((id) => shown.add(id));
       return output;
     };
@@ -110,7 +119,8 @@ function guard(tools: ToolSet, { messages, customer: { budget }, background }: R
     add_to_cart: {
       ...add,
       // Without replace_cart the server keeps the cart and answers with a refusal that Genie passes on.
-      execute: async (input: { dish_id?: string; replace_cart?: boolean }, context: Parameters<typeof addToCart>[1]) => {
+      execute: async (input: { dish_id?: string; quantity?: number; replace_cart?: boolean }, context: Parameters<typeof addToCart>[1]) => {
+        if (unsafe && input.quantity !== 0) return refusalOutput(unsafe);
         if (input.dish_id && !shown.has(input.dish_id)) return refusalOutput(UNKNOWN_DISH);
         return addToCart(input.replace_cart && !agreedToReplaceCart(messages) ? { ...input, replace_cart: false } : input, context);
       },
