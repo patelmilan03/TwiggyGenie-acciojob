@@ -10,10 +10,11 @@ import { type OwnKey, PROVIDERS, type ProviderId } from "./own-key";
 /**
  * Free models in the order we try them. On the free key, Flash-Lite answered in
  * about a second while the larger Gemini models gave nothing for over 12
- * seconds, so 3.8 Flash comes last, as a separate quota to fall back on.
+ * seconds, so 3.8 Flash comes last. Each model has its own free limit, and
+ * Groq's is small, so the older Flash-Lite goes before Groq.
  */
 const DEFAULT_CHAIN =
-  "google/gemini-3.5-flash-lite,groq/openai/gpt-oss-120b,groq/openai/gpt-oss-20b,google/gemini-3.8-flash";
+  "google/gemini-3.5-flash-lite,google/gemini-3.1-flash-lite,groq/openai/gpt-oss-120b,groq/openai/gpt-oss-20b,google/gemini-3.8-flash";
 
 function createModel(provider: ProviderId, apiKey: string, model: string): LanguageModelV4 {
   switch (provider) {
