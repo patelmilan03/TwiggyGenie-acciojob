@@ -37,6 +37,8 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 | `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it            |
 | `src/lib/agent/prompt.ts`                           | Genie's instructions                                                |
 | `src/lib/agent/transcribe.ts`                       | Speech to text for browsers that can't do it themselves             |
+| `src/lib/rate-limit.ts`                             | Limits on sign-in, chat, voice and group links                      |
+| `src/lib/menu-order.ts`                             | Groups the versions of a dish, and sorts menus                      |
 | `evals/run.ts`                                      | Runs the sample intents end to end                                  |
 
 ## Data model
@@ -61,7 +63,7 @@ erDiagram
 - **`order_items`** copies each dish's name and price. An old order never changes when the menu does.
 - **`access_tokens`** stores only a SHA-256 hash of each token. Passwords use scrypt, which is slow on purpose.
 - **CHECK constraints** guard quantities, prices, spice levels, diets, cities and allergens, as a second line behind the code.
-- **`rate_limits`** lives in the database because serverless instances don't share memory.
+- **`rate_limits`** lives in the database because serverless instances don't share memory. It also holds the lock that lets Genie answer one message at a time for each customer. A repeated send gets a short "still answering" note and never reaches the model. The lock ends with the reply, or after 60 seconds.
 
 ## How an order is confirmed
 

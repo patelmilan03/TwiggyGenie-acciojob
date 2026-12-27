@@ -5,6 +5,8 @@ export type GenieErrorCode =
   | "OWN_KEY_REJECTED" // the visitor's own key was refused
   | "OWN_KEY_QUOTA" // the visitor's own key is out of quota
   | "MODEL_UNAVAILABLE" // provider outage, unknown model, or no key configured
+  | "STILL_ANSWERING" // the customer's last message has no full reply yet
+  | "TOO_FAST" // too many messages in a minute
   | "INTERNAL";
 
 const MESSAGES: Record<GenieErrorCode, string> = {
@@ -16,6 +18,8 @@ const MESSAGES: Record<GenieErrorCode, string> = {
     "Your API key has hit its limit. Wait a little, or switch to another key or provider.",
   MODEL_UNAVAILABLE:
     "Genie can't reach its AI model right now. Try again in a moment, or add your own API key.",
+  STILL_ANSWERING: "Genie is still answering your last message. Give it a moment, then try again.",
+  TOO_FAST: "That's a lot of messages. Wait a minute, then try again.",
   INTERNAL: "Something went wrong on our side. Your cart is safe, so please try again.",
 };
 
@@ -79,3 +83,6 @@ export function parseError(error: Error | undefined): { code: GenieErrorCode; me
   }
   return { code: "INTERNAL", message: MESSAGES.INTERNAL };
 }
+
+/** Whether another API key would help. */
+export const isKeyWorthTrying = (code: GenieErrorCode) => !["STILL_ANSWERING", "TOO_FAST", "INTERNAL"].includes(code);

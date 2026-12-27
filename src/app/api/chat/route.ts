@@ -7,7 +7,7 @@ import { type GenieMessage, type ModelCall, runGenie } from "@/lib/agent/run";
 import { viewCart } from "@/lib/commerce/cart";
 import { listOrders } from "@/lib/commerce/orders";
 import { momentIn } from "@/lib/moment";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, takeTurn } from "@/lib/rate-limit";
 import { currentUser, sessionToken } from "@/lib/session";
 
 export const maxDuration = 120;
@@ -15,6 +15,8 @@ export const maxDuration = 120;
 const MAX_BODY_CHARS = 500_000;
 const MAX_MESSAGES = 30;
 const PAST_ORDERS = 3;
+const MESSAGES_PER_MINUTE = 10;
+const MAX_TURN_SECONDS = 60;
 
 const bodySchema = z.object({
   messages: z
@@ -29,17 +31,21 @@ export async function POST(request: Request) {
     return Response.json({ error: { code: "UNAUTHENTICATED", message: "Please log in to chat with Genie." } }, { status: 401 });
   }
 
-  try {
-    await rateLimit(`chat:${customer.id}`, 20, 60);
-  } catch {
-    return Response.json({ error: { code: "RATE_LIMITED", message: "That's a lot of messages. Give me a minute." } }, { status: 429 });
-  }
-
   const raw = await request.text();
   const parsed = raw.length <= MAX_BODY_CHARS ? bodySchema.safeParse(safeJson(raw)) : undefined;
   if (!parsed?.success) {
     // Validation details are left out because they could repeat the visitor's key.
     return Response.json({ error: { code: "INVALID_INPUT", message: "That message couldn't be read. Start a new chat and try again." } }, { status: 400 });
+  }
+
+  // Both checks come before the model, so a repeated send costs no tokens.
+  const endTurn = await takeTurn(`chat-turn:${customer.id}`, MAX_TURN_SECONDS);
+  if (!endTurn) return refuse("STILL_ANSWERING", 429);
+  try {
+    await rateLimit(`chat:${customer.id}`, MESSAGES_PER_MINUTE, 60);
+  } catch {
+    await endTurn();
+    return refuse("TOO_FAST", 429);
   }
 
   const startedAt = Date.now();
@@ -72,13 +78,19 @@ export async function POST(request: Request) {
           }
           return part.type === "finish" ? { latencyMs: Date.now() - startedAt, calls } : undefined;
         },
-      }),
+      }).pipeThrough(new TransformStream(whenOver(endTurn))),
     });
   } catch (error) {
+    await endTurn();
     if (!(error instanceof GenieError)) console.error("[genie] chat failed", error instanceof Error ? error.message : "unknown");
     return new Response(serializeError(error), { status: 503 });
   }
 }
+
+/** Runs when a stream has been read to its end, or when the browser stopped reading it. */
+const whenOver = (run: () => Promise<void>) => ({ flush: run, cancel: run });
+
+const refuse = (code: "STILL_ANSWERING" | "TOO_FAST", status: number) => new Response(serializeError(new GenieError(code)), { status });
 
 /** Keeps the latest messages, starting from one the customer wrote. */
 function recent(messages: UIMessage[]): UIMessage[] {

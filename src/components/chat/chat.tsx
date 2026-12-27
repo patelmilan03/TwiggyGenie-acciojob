@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/components/api";
 import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
-import { parseError } from "@/lib/agent/errors";
+import { isKeyWorthTrying, parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
 import type { Cart } from "@/lib/contracts";
@@ -20,6 +20,7 @@ import { speak, stopSpeaking } from "./speech";
 import { VoiceButton } from "./voice-button";
 
 const OWN_KEY = "genie-own-key";
+const DOUBLE_TAP_MS = 700;
 const STARTERS = [
   "Something spicy under ₹300 in 30 minutes",
   "Kuch halka sa, zyada teekha nahi",
@@ -39,6 +40,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
   const end = useRef<HTMLDivElement>(null);
   const keyDialog = useRef<HTMLDialogElement>(null);
   const spoken = useRef(false); // the last message was spoken, so the answer is too
+  const sentAt = useRef(0);
   const cartSheet = useRef<HTMLDialogElement>(null);
 
   const { messages, sendMessage, regenerate, setMessages, status, error, stop, clearError } = useChat<GenieMessage>({
@@ -58,7 +60,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
   const latest = messages.at(-1);
   // The server adds the timing last, so a reply without it was cut off.
   const cutOff = status === "ready" && latest !== undefined && !latest.metadata?.latencyMs;
-  const needsKey = problem !== undefined && problem.code !== "INTERNAL";
+  const needsKey = problem !== undefined && isKeyWorthTrying(problem.code);
 
   const refreshCart = useCallback(() => {
     api<Cart>("/api/cart").then(setCart, () => {});
@@ -81,9 +83,15 @@ export default function Chat({ userId, name, suggestion }: Props) {
     stopSpeaking();
     spoken.current = bySpeech;
     clearError();
+    sentAt.current = Date.now();
     void sendMessage({ text: trimmed }, optionsFor(ownKey));
     setInput("");
     cartSheet.current?.close();
+  }
+
+  /** Stop takes the place of Send, so the second tap of a double tap lands on it. That tap didn't mean stop. */
+  function stopReply() {
+    if (Date.now() - sentAt.current > DOUBLE_TAP_MS) void stop();
   }
 
   function saveKey(value: OwnKey | null) {
@@ -181,7 +189,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
               </div>
             )}
             {working ? (
-              <button type="button" className="btn-quiet min-h-12" onClick={() => void stop()}>
+              <button type="button" className="btn-quiet min-h-12" onClick={stopReply}>
                 Stop
               </button>
             ) : (

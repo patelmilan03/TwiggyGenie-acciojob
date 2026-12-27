@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "./db";
 import { CommerceError } from "./errors";
 
@@ -23,6 +23,21 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
   if (row.count > limit) {
     throw new CommerceError("RATE_LIMITED", "Too many requests. Please wait a minute and try again.");
   }
+}
+
+/**
+ * Lets one piece of work run at a time for a key. Returns a function that ends
+ * the turn, or null while an earlier turn is running. A turn that never ends,
+ * because the server stopped, runs out after maxSeconds.
+ */
+export async function takeTurn(key: string, maxSeconds: number): Promise<(() => Promise<void>) | null> {
+  try {
+    await rateLimit(key, 1, maxSeconds);
+  } catch (error) {
+    if (error instanceof CommerceError) return null;
+    throw error;
+  }
+  return async () => void (await db().delete(schema.rateLimits).where(eq(schema.rateLimits.key, key)));
 }
 
 export function clientIp(request: Request): string {
