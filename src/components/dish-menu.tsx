@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { rupees } from "@/components/format";
 import type { Dish } from "@/lib/contracts";
 import type { Diet } from "@/lib/domain";
-import { arrangeMenu, type DishGroup, MENU_SORTS, type MenuSort, sizeOf } from "@/lib/menu-order";
+import { arrangeMenu, choicesFor, type DishGroup, MENU_SORTS, type MenuSort, sizeOf, withSize, withSpice } from "@/lib/menu-order";
 
 type Row<T extends Dish> = {
   /** The version now chosen, under the name that all versions share. */
   dish: T;
   group: DishGroup<T>;
-  /** Lets the customer pick another version. Null when there is only one. */
+  /** Lets the customer pick a spice level and a size. Null when there is only one version. */
   choice: React.ReactNode;
 };
 type Props<T extends Dish> = {
@@ -57,15 +56,43 @@ function GroupRow<T extends Dish>({ group, startWith, children }: { group: DishG
   const { versions, name } = group;
   const [id, setId] = useState(() => (startWith && versions.find(startWith)?.dish_id) ?? versions[0].dish_id);
   const chosen = versions.find((version) => version.dish_id === id) ?? versions[0];
-  const inOrder = [...versions].sort((a, b) => a.spice_level - b.spice_level || a.price - b.price);
+  const { spices, sizes } = choicesFor(versions);
+  const oneSize = sizes.length === 1;
   const choice = versions.length > 1 && (
-    <select aria-label={`Spice and size of ${name}`} className="field-select mt-2 ml-6 w-[calc(100%-1.5rem)] max-w-72 text-base" value={chosen.dish_id} onChange={(event) => setId(event.target.value)}>
-      {inOrder.map((version) => (
-        <option key={version.dish_id} value={version.dish_id}>
-          Spice {version.spice_level}, {sizeOf(version.name)}, {rupees(version.price)}
-        </option>
-      ))}
-    </select>
+    <div className="mt-2 flex flex-wrap gap-2 pl-6">
+      {spices.length > 1 && (
+        <select
+          aria-label={`Spice level of ${name}`}
+          className="field-select w-auto text-base max-sm:pr-7"
+          value={chosen.spice_level}
+          onChange={(event) => setId(withSpice(versions, chosen, Number(event.target.value)).dish_id)}
+        >
+          {spices.map((spice) => (
+            <option key={spice} value={spice}>
+              Spice {spice}
+            </option>
+          ))}
+        </select>
+      )}
+      {!oneSize && (
+        <select
+          aria-label={`Size of ${name}`}
+          className="field-select w-32 text-base max-sm:w-27 max-sm:pr-7"
+          value={sizeOf(chosen.name)}
+          onChange={(event) => setId(withSize(versions, chosen, event.target.value).dish_id)}
+        >
+          {sizes.map(({ size, spices: madeAt }) => {
+            const available = madeAt.includes(chosen.spice_level);
+            return (
+              <option key={size} value={size} disabled={!available}>
+                {available ? size : `${size} (only at spice ${madeAt.join(", ")})`}
+              </option>
+            );
+          })}
+        </select>
+      )}
+    </div>
   );
-  return children({ dish: versions.length > 1 ? { ...chosen, name } : chosen, group, choice: choice || null });
+  // With one size there is nothing to pick, so the name keeps saying which size it is.
+  return children({ dish: oneSize ? chosen : { ...chosen, name }, group, choice: choice || null });
 }

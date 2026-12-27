@@ -103,8 +103,7 @@ export default function GuestMenu({ initial, menu }: { initial: GroupView; menu:
           return (
             <li className="flex items-start justify-between gap-4 py-4">
               <div className="min-w-0">
-                <DishFacts dish={dish} />
-                {choice}
+                <DishFacts dish={dish} choice={choice} />
                 {others.length > 0 && (
                   <p className="mt-1 pl-6 text-sm text-ok">
                     You also have {others.map((other) => `${mine[other.dish_id]} × ${sizeOf(other.name)}, spice ${other.spice_level}`).join(" and ")}.

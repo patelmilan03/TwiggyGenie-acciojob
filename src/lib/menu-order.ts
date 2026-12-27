@@ -47,9 +47,40 @@ function groupVersions<T extends Dish>(dishes: T[], compare: (a: T, b: T) => num
     if (group) group.versions.push(dish);
     else groups.set(key, { key, name, versions: [dish] });
   }
-  for (const { versions } of groups.values()) versions.sort(compare);
+  for (const group of groups.values()) group.versions = cheapestOfEach(group.versions).sort(compare);
   return [...groups.values()].sort((a, b) => compare(a.versions[0], b.versions[0]) || a.name.localeCompare(b.name));
 }
+
+/** Some menus list the same size and spice level twice at different prices. The customer sees one, so it is the cheaper. */
+function cheapestOfEach<T extends Dish>(versions: T[]): T[] {
+  const kept = new Map<string, T>();
+  for (const version of [...versions].sort((a, b) => a.price - b.price || b.rating - a.rating)) {
+    const key = `${sizeOf(version.name)}|${version.spice_level}`;
+    if (!kept.has(key)) kept.set(key, version);
+  }
+  return [...kept.values()];
+}
+
+const SIZES = ["Regular", "Standard", "Large", "Combo", "Special"];
+
+/** What the customer can pick. Not every size is made at every spice level, so each size says where it is. */
+export function choicesFor(versions: Dish[]) {
+  const spicesOf = (some: Dish[]) => [...new Set(some.map((v) => v.spice_level))].sort((a, b) => a - b);
+  return {
+    spices: spicesOf(versions),
+    sizes: SIZES.map((size) => ({ size, spices: spicesOf(versions.filter((v) => sizeOf(v.name) === size)) })).filter(({ spices }) => spices.length > 0),
+  };
+}
+
+/** The version at another spice level, in the same size if it is made, or else the cheapest size that is. */
+export function withSpice<T extends Dish>(versions: T[], chosen: T, spice: number): T {
+  const made = versions.filter((v) => v.spice_level === spice).sort((a, b) => a.price - b.price);
+  return made.find((v) => sizeOf(v.name) === sizeOf(chosen.name)) ?? made[0] ?? chosen;
+}
+
+/** The version in another size at the same spice level. */
+export const withSize = <T extends Dish>(versions: T[], chosen: T, size: string): T =>
+  versions.find((v) => v.spice_level === chosen.spice_level && sizeOf(v.name) === size) ?? chosen;
 
 const byRating = (a: Dish, b: Dish) => b.rating - a.rating || a.price - b.price;
 const COMPARE: Record<MenuSort, (a: Dish, b: Dish) => number> = {

@@ -36,8 +36,7 @@ export function DishRow({ dish, choice, blockedReason, onCart }: Props) {
   return (
     <li className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
-        <DishFacts dish={dish} dimmed={Boolean(blockedReason)} />
-        {choice}
+        <DishFacts dish={dish} choice={choice} dimmed={Boolean(blockedReason)} />
         {blockedReason && <p className="mt-1 pl-6 text-sm text-chilli">{blockedReason}</p>}
         {note && (
           <p role="status" className={`mt-1 pl-6 text-sm ${note.ok ? "text-ok" : "text-chilli"}`}>

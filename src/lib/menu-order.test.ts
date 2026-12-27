@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dish } from "./contracts";
-import { arrangeMenu, sizeOf } from "./menu-order";
+import { arrangeMenu, choicesFor, sizeOf, withSize, withSpice } from "./menu-order";
 
 let id = 0;
 const dish = (name: string, extra: Partial<Dish> = {}): Dish => ({
@@ -38,5 +38,46 @@ describe("a menu", () => {
     expect(names(menu, "mild", "veg")).toEqual([[null, "Lemon Rice", "Masala Dosa", "Egg Biryani", "Fish Fry"]]);
     expect(names(menu, "hot", "veg")).toEqual([[null, "Fish Fry", "Masala Dosa", "Egg Biryani", "Lemon Rice"]]);
     expect(arrangeMenu(menu, "hot", "veg")[0].groups[1].versions[0].price).toBe(300);
+  });
+});
+
+describe("the spice and size choices", () => {
+  const [{ groups }] = arrangeMenu(
+    [
+      dish("Dal", { spice_level: 1, price: 100 }),
+      dish("Dal (Large)", { spice_level: 1, price: 190 }),
+      dish("Dal (Large)", { spice_level: 1, price: 160 }),
+      dish("Dal (Large)", { spice_level: 3, price: 170 }),
+      dish("Dal (Combo)", { spice_level: 4, price: 250 }),
+      dish("Dal (Special)", { spice_level: 4, price: 210 }),
+    ],
+    "cheap",
+    "veg",
+  );
+  const { versions } = groups[0];
+  const at = (spice: number, size: string) => versions.find((v) => v.spice_level === spice && sizeOf(v.name) === size)!;
+
+  it("keep the cheaper of two versions with the same size and spice level", () => {
+    expect(versions).toHaveLength(5);
+    expect(at(1, "Large").price).toBe(160);
+  });
+
+  it("only let a size be picked if it is made at the chosen spice level", () => {
+    expect(choicesFor(versions)).toEqual({
+      spices: [1, 3, 4],
+      sizes: [
+        { size: "Standard", spices: [1] },
+        { size: "Large", spices: [1, 3] },
+        { size: "Combo", spices: [4] },
+        { size: "Special", spices: [4] },
+      ],
+    });
+    expect(withSize(versions, at(3, "Large"), "Combo")).toBe(at(3, "Large"));
+    expect(withSize(versions, at(1, "Standard"), "Large")).toBe(at(1, "Large"));
+  });
+
+  it("keep the size when the spice level changes, or move to the cheapest one there is", () => {
+    expect(withSpice(versions, at(1, "Large"), 3)).toBe(at(3, "Large"));
+    expect(withSpice(versions, at(3, "Large"), 4)).toBe(at(4, "Special"));
   });
 });
