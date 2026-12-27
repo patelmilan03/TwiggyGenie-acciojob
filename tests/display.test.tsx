@@ -24,7 +24,7 @@ const line = (part: Part) => describeRun(toToolRun(part)!);
 
 const restaurant = { restaurant_id: "R001", name: "Chaat Hub 1" };
 const items = [{ dish_id: "D0001", name: "Dosa", quantity: 2, unit_price: 343, line_total: 686 }];
-const preview = { confirmation_id: "cnf_1", restaurant, items, total: 686, eta_minutes: 25, address: "1 MG Road" };
+const preview = { confirmation_id: "cnf_1", restaurant, items, total: 686, eta_minutes: 25, address: "1 MG Road", warnings: ["Fish Curry is only for your friends."] };
 const order = { order_id: "ord_1", status: "PLACED", restaurant, items, total: 686, history: [], can_cancel: true, placed_at: "2026-12-26T07:00:00Z", eta_minutes: 25, address: "1 MG Road" };
 
 describe("formatting", () => {

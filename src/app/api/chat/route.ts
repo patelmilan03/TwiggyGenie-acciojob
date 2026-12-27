@@ -16,7 +16,8 @@ const MAX_BODY_CHARS = 500_000;
 const MAX_MESSAGES = 30;
 const PAST_ORDERS = 3;
 const MESSAGES_PER_MINUTE = 10;
-const MAX_TURN_SECONDS = 60;
+/** As long as a reply can run, so a second one can't start beside it. */
+const MAX_TURN_SECONDS = maxDuration;
 
 const bodySchema = z.object({
   messages: z

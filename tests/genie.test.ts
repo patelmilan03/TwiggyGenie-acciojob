@@ -155,6 +155,32 @@ describe("ordering in the chat", () => {
     expect((await viewCart(user)).items).toEqual([]);
   });
 
+  it("finds and adds nothing in a reply after an allergy it can't check", async () => {
+    const attempts: Script = [
+      { tool: "search_restaurants", args: { query: "dosa", exclude_allergens: ["sesame"] } },
+      { tool: "search_restaurants", args: { query: "dosa" } },
+      { tool: "get_menu", args: { restaurant_id: "R001" } },
+      { tool: "add_to_cart", args: { dish_id: "D0008", quantity: 1 } },
+      { say: "I can't check for sesame." },
+    ];
+    const codes = (reply: GenieMessage) => toolRuns(reply).map((run) => run.refusal?.code);
+    const unknown = Array(4).fill("ALLERGEN_UNKNOWN");
+    useModel(...attempts);
+    expect(codes(await say([], "a dosa without sesame please, D0008"))).toEqual(unknown);
+
+    // Also when the model never passes the allergy on.
+    useModel(...attempts.slice(1));
+    const history: GenieMessage[] = [];
+    expect(codes(await say(history, "I have a sesame allergy, want a dosa, D0008"))).toEqual(unknown.slice(1));
+
+    // The customer has replied, so Genie may go on.
+    useModel(attempts[1], { say: "Here are some." });
+    expect(codes(await say(history, "go ahead anyway"))).toEqual([undefined]);
+
+    useModel(attempts[1], { say: "Here are some." });
+    expect(codes(await say([], "a dosa, I'm allergic to all nuts and dairy"))).toEqual([undefined]);
+  });
+
   it("adds only dishes that Genie has been shown", async () => {
     const add = { tool: "add_to_cart", args: { dish_id: "D0001" } };
     useModel(add, { tool: "get_menu", args: { restaurant_id: "R001" } }, add, { say: "Added." });

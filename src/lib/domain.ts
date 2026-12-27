@@ -43,6 +43,9 @@ const ALLERGEN_WORDS: Record<string, readonly Allergen[]> = {
   nut: ["peanut", "tree_nut"],
   treenut: ["tree_nut"], almond: ["tree_nut"], cashew: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
   soya: ["soy"], soybean: ["soy"],
+  doodh: ["dairy"], dahi: ["dairy"], makhan: ["dairy"], gehu: ["gluten"], gehun: ["gluten"], anda: ["egg"], ande: ["egg"],
+  moongfali: ["peanut"], moongphali: ["peanut"], mungfali: ["peanut"], mungphali: ["peanut"],
+  kaju: ["tree_nut"], badam: ["tree_nut"], akhrot: ["tree_nut"], pista: ["tree_nut"], jhinga: ["shellfish"],
   prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"], crustacean: ["shellfish"], lobster: ["shellfish"],
 };
 
@@ -52,7 +55,13 @@ const ALLERGEN_WORDS: Record<string, readonly Allergen[]> = {
  * allergen that no dish is labelled with would protect nobody.
  */
 export function parseAllergen(input: string): readonly Allergen[] | null {
-  const word = input.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const word = input
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_")
+    // "Cow's milk" is still milk, and "dairy products" are still dairy.
+    .replace(/^(?:cow|buffalo|goat)(?:['’]?s['’]?)?_/, "")
+    .replace(/_(?:products?|proteins?|allergy)$/, "");
   for (const form of [word, word.replace(/s$/, "")]) {
     if ((ALLERGENS as readonly string[]).includes(form)) return [form as Allergen];
     const mapped = ALLERGEN_WORDS[form.replace(/_/g, "")];

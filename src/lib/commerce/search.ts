@@ -42,11 +42,15 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const eater = { diet: user.diet, allergens: [...new Set<Allergen>([...user.allergens, ...extraAllergens, ...query.excludeAllergens])] };
 
   // A typed filter wins over the same limit written in the query.
-  const minSpice = input.min_spice ?? query.minSpice ?? 0;
-  const maxSpice = input.max_spice ?? query.maxSpice ?? 5;
-  const maxPrice = input.max_price ?? query.maxPrice ?? Infinity;
-  const maxEta = input.max_eta_minutes ?? query.maxEta ?? Infinity;
-  const vegOnly = input.veg_only || query.vegOnly;
+  const limits = {
+    veg_only: input.veg_only || query.vegOnly || undefined,
+    max_price: input.max_price ?? query.maxPrice,
+    min_rating: input.min_rating,
+    max_eta_minutes: input.max_eta_minutes ?? query.maxEta,
+    min_spice: input.min_spice ?? query.minSpice,
+    max_spice: input.max_spice ?? query.maxSpice,
+  };
+  const { veg_only: vegOnly, min_spice: minSpice = 0, max_spice: maxSpice = 5, max_price: maxPrice = Infinity, max_eta_minutes: maxEta = Infinity } = limits;
   const cuisineTerms = parseQuery(input.cuisine).terms;
   const asked = [input.query, input.cuisine].filter(Boolean).join(" ") || "your request";
 
@@ -62,8 +66,9 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
 
   // Refuse what we can't check. Searching anyway would make the result look safe.
   const dishWords = new Set(everything.flatMap(({ dish }) => words(dish.name)));
-  const unknown = [...query.uncheckable, ...query.unwanted.filter((word) => !dishWords.has(word))];
-  if (unknown.length > 0) throw cannotCheck(unknown[0]);
+  if (query.uncheckable.length > 0) throw cannotCheck(query.uncheckable[0]);
+  const unknown = query.unwanted.find((word) => !dishWords.has(word));
+  if (unknown) throw cannotLeaveOut(unknown);
 
   const matchesText = ({ dish, restaurant }: Candidate) => {
     const cuisine = words(restaurant.cuisine);
@@ -100,6 +105,15 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   const ranked = [...groups.values()].sort((a, b) => b[0].restaurant.rating - a[0].restaurant.rating);
 
   return {
+    city: user.city,
+    // Assistants sometimes send arguments that don't exist, so say what was really used.
+    applied_filters: {
+      diet: eater.diet,
+      exclude_allergens: eater.allergens,
+      query: input.query || undefined,
+      cuisine: input.cuisine || undefined,
+      ...limits,
+    },
     restaurants: ranked.slice(0, RESTAURANT_LIMIT).map((group) => ({
       restaurant_id: group[0].restaurant.id,
       name: group[0].restaurant.name,
@@ -115,10 +129,19 @@ export async function searchRestaurants(user: User, input: SearchInput): Promise
   };
 }
 
-const cannotCheck = (thing: string) =>
+export const cannotCheck = (thing: string) =>
+  new CommerceError(
+    "ALLERGEN_UNKNOWN",
+    `We can't check whether dishes contain "${thing}", because the menus have no label for it. Tell the user this and ask how to go on. ` +
+      `Never say that a dish is free of it. Don't recommend or add a dish until the user has replied. Known allergens: ${ALLERGENS.join(", ")}.`,
+  );
+
+/** A dislike such as "without onion". It is no allergy, so Genie may search again and say what it couldn't check. */
+const cannotLeaveOut = (thing: string) =>
   new CommerceError(
     "INVALID_INPUT",
-    `We can't check whether dishes contain "${thing}". Tell the user. Known allergens: ${ALLERGENS.join(", ")}.`,
+    `We can't tell which dishes contain "${thing}", because the menus list only dish names and these allergens: ${ALLERGENS.join(", ")}. ` +
+      "Tell the user this. You can search again without it, but never say that a dish is free of it.",
   );
 
 type Step = { keep: (candidate: Candidate) => boolean; reason: (before: number, lost: Candidate[]) => string };

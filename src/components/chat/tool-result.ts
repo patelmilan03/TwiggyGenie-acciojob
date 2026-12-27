@@ -64,6 +64,7 @@ const REFUSED: Record<string, string> = {
   SECOND_CONFIRMATION_REQUIRED: "Needs a second yes before ordering",
   OVER_BUDGET: "The order is over your budget",
   CART_RESTAURANT_CONFLICT: "Your cart is from another restaurant, so nothing changed",
+  ALLERGEN_UNKNOWN: "The menus have no label for that allergy",
   UNKNOWN_DISH: "Checking the menu before adding anything",
   CART_CHANGED: "The cart changed, so it needs a new preview",
   CONFIRMATION_EXPIRED: "That preview expired",

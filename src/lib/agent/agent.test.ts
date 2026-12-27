@@ -126,6 +126,18 @@ describe("fallback model", () => {
     await expect(chain.doStream(call)).rejects.toMatchObject({ code: "QUOTA_EXHAUSTED" });
   });
 
+  it("logs which limit was reached, and nothing else the provider said", async () => {
+    const chain = createFallbackModel([
+      { id: "gemini", model: model(apiError(429, `{"message": "${SECRET}", "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}`)) },
+      { id: "groq", model: model(apiError(429, `Rate limit reached for ${SECRET} on tokens per minute (TPM)`)) },
+    ]);
+    await expect(chain.doStream(call)).rejects.toMatchObject({ code: "QUOTA_EXHAUSTED" });
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain("GenerateRequestsPerDayPerProjectPerModel-FreeTier");
+    expect(logged).toContain("tokens per minute");
+    expect(logged).not.toContain(SECRET);
+  });
+
   it("never passes on or logs provider text, which can contain the key", async () => {
     const chain = createFallbackModel([{ id: "openai/x", model: model(apiError(401)) }], { ownKey: true });
     const error = await Promise.resolve(chain.doStream(call)).catch((e: unknown) => e);
@@ -147,7 +159,7 @@ describe("model choice", () => {
   it("only offers models that have a key", () => {
     expect(freeCandidates({}).length).toBe(0);
     const ids = freeCandidates({ GROQ_API_KEY: "k" }).map((c) => c.id);
-    expect(ids).toEqual(["groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"]);
+    expect(ids).toEqual(["groq/openai/gpt-oss-120b"]);
     expect(freeCandidates({ GOOGLE_GENERATIVE_AI_API_KEY: "k", GROQ_API_KEY: "k" })[0].id).toMatch(/^google\//);
   });
 

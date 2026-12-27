@@ -30,6 +30,10 @@ describe("words people use", () => {
     expect(parseAllergen("tree nuts")).toEqual(["tree_nut"]);
     expect(parseAllergen("nuts")).toEqual(["peanut", "tree_nut"]);
     expect(parseAllergen("milk")).toEqual(["dairy"]);
+    expect(parseAllergen("cow's milk")).toEqual(["dairy"]);
+    expect(parseAllergen("Cow’s milk")).toEqual(["dairy"]);
+    expect(parseAllergen("dairy products")).toEqual(["dairy"]);
+    expect(parseAllergen("sesame products")).toBeNull();
     expect(parseAllergen("shellfish")).toEqual(["shellfish"]);
     expect(parseAllergen("sesame")).toBeNull();
   });

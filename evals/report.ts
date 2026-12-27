@@ -25,6 +25,7 @@ const PRICES: Record<string, [number, number]> = {
   "google/gemini-4-hydrogen": [1.5, 7.5],
   "google/gemini-3.8-flash": [0.75, 3.75],
   "google/gemini-3.5-flash-lite": [0.3, 2.5],
+  "google/gemini-3.1-flash-lite": [0.25, 1.5],
   "groq/openai/gpt-oss-120b": [0.33, 0.71],
   "groq/openai/gpt-oss-20b": [0.17, 0.36],
 };
@@ -58,7 +59,7 @@ Run on ${new Date().toISOString().slice(0, 10)} against ${url}, ${results.length
 |---|---|
 | Task success | ${finished.length} of the ${results.length} finished, and ${passed.length === finished.length ? `all ${passed.length}` : passed.length} were right |
 | Requests that can be met: right order placed | ${goal("order")} |
-| Requests that can't be met: said so, and added nothing unasked | ${goal("alternative")} |
+| Requests that can't be met: searched, and added nothing unasked | ${goal("alternative")} |
 | Vague requests: asked a question | ${goal("ask")} |
 | Constraint violations | ${results.reduce((n, r) => n + r.violations.length, 0)} |
 | Not finished because of model provider errors | ${results.length - finished.length} |

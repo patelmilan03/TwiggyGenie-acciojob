@@ -118,6 +118,7 @@ async function runIntent(intent: (typeof intents)[number]): Promise<Result> {
 
     if (goal === "ask") {
       if (!textOf(first).includes("?")) failures.push("did not ask a question");
+      if (textOf(first).includes("₹") && !toolRuns(first).some((run) => run.state === "done")) failures.push("named a price without looking it up");
       if (ran(toolRuns(first), "add_to_cart")) failures.push("changed the cart instead of asking");
     } else if (goal === "alternative") {
       if (!textOf(first)) failures.push("gave no reply");

@@ -106,3 +106,13 @@ describe("cancelling", () => {
     await expect(getOrder((await makeUser()).id)).rejects.toEqual(code("NOT_FOUND"));
   });
 });
+
+describe("adding a quantity of 0", () => {
+  it("is refused and leaves the cart alone, while setting 0 removes the dish", async () => {
+    const user = await makeUser();
+    await change(user, 2);
+    await expect(change(user, 0)).rejects.toThrow(/mode 'set'/);
+    expect((await viewCart(user)).items).toMatchObject([{ dish_id: "D0001", quantity: 2 }]);
+    expect((await change(user, 0, { mode: "set" })).items).toEqual([]);
+  });
+});

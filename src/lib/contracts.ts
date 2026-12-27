@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_QUANTITY, ORDER_STATUSES, SPICY_LEVEL, VEG_TYPES } from "./domain";
+import { CITIES, DIETS, MAX_QUANTITY, ORDER_STATUSES, SPICY_LEVEL, VEG_TYPES } from "./domain";
 
 /**
  * Input and output schemas of the eight MCP tools. The MCP server publishes
@@ -68,6 +68,7 @@ export const previewSchema = z.object({
   address: z.string(),
   budget: z.number().nullable(),
   needs_second_confirmation: z.boolean(),
+  warnings: z.array(z.string()).describe("Tell the user all of these before asking for a yes, for example a friend's dish that the user can't eat"),
   conditions_changed: conditionsChanged,
   next_step: z.string(),
 });
@@ -81,7 +82,8 @@ export const toolContracts = {
     title: "Search restaurants and dishes",
     description:
       "Find open restaurants in the user's city with dishes they can eat. The user's diet and allergens are always applied. " +
-      "When nothing matches, the result says why and lists safe alternatives.",
+      "When nothing matches, the result says why and lists safe alternatives. " +
+      "Check 'city' and 'applied_filters' in the result: a limit that is missing there was not applied.",
     input: z.object({
       query: z.string().trim().max(100).optional().describe("Only the dish, cuisine or restaurant name, in English, for example 'paneer biryani'. Translate Hindi or Hinglish first, and put limits such as price, spice and allergens in the other fields"),
       cuisine: z.string().trim().max(40).optional().describe("North Indian, South Indian, Chinese, Biryani, Street Food, Seafood, Healthy or Desserts"),
@@ -98,6 +100,21 @@ export const toolContracts = {
         .describe("Allergens to avoid for this search, on top of those in the profile"),
     }),
     output: z.object({
+      city: z.enum(CITIES).describe("The city searched. It always comes from the user's profile"),
+      applied_filters: z
+        .object({
+          diet: z.enum(DIETS),
+          exclude_allergens: z.array(z.string()),
+          query: z.string().optional(),
+          cuisine: z.string().optional(),
+          veg_only: z.boolean().optional(),
+          max_price: z.number().optional(),
+          min_rating: z.number().optional(),
+          max_eta_minutes: z.number().optional(),
+          min_spice: z.number().optional(),
+          max_spice: z.number().optional(),
+        })
+        .describe("Every limit used, from the profile, the arguments and the query. If the user asked for one that is missing, it was not applied"),
       restaurants: z.array(
         z.object({
           restaurant_id: z.string(),

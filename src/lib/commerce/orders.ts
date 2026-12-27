@@ -5,7 +5,7 @@ import { type Db, db, schema } from "../db";
 import { CONFIRMATION_TTL_MINUTES, HIGH_VALUE_LIMIT } from "../domain";
 import { CommerceError } from "../errors";
 import type { User } from "../users";
-import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, clearCart, lockCart, outOfArea, readCart } from "./cart";
+import { assertLineSafe, type CartContents, cartEta, cartItemsView, cartTotal, cartWarnings, clearCart, lockCart, outOfArea, readCart } from "./cart";
 import { cartNotice } from "./conditions";
 import { CANCEL_WINDOW_SECONDS, orderHistory } from "./lifecycle";
 
@@ -94,6 +94,7 @@ async function preview(tx: Db, user: User, maxTotal?: number): Promise<Omit<Orde
     address: user.address,
     budget: user.budget,
     needs_second_confirmation: needsSecond,
+    warnings: cartWarnings(user, cart),
     next_step: "Show this to the user and wait for a clear yes. Nothing has been ordered yet.",
   };
 }

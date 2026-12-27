@@ -5,7 +5,7 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { APICallError } from "ai";
-import { isRateLimit, statusOf, toGenieError } from "./errors";
+import { isRateLimit, limitOf, statusOf, toGenieError } from "./errors";
 
 export type Candidate = { id: string; model: LanguageModelV4 };
 
@@ -50,7 +50,7 @@ export function createFallbackModel(candidates: Candidate[], options: Options = 
       } catch (error) {
         if (signal?.aborted) throw error;
         failures.push({ model: id, error });
-        console.warn(`[genie] ${id} skipped:`, error instanceof SlowModelError ? "too slow" : (statusOf(error) ?? "failed"));
+        console.warn(`[genie] ${id} skipped:`, error instanceof SlowModelError ? "too slow" : (statusOf(error) ?? "failed"), limitOf(error) ?? "");
         if (isRateLimit(error) || error instanceof SlowModelError) cooldowns.set(id, now() + cooldownFor(error));
         // A renamed or retired model won't come back soon, so don't pay for a failed call on every step.
         else if (statusOf(error) === NOT_FOUND) cooldowns.set(id, now() + MAX_COOLDOWN_MS);

@@ -100,8 +100,8 @@ export function cartEta(user: User, { restaurant, lines }: CartContents): number
   return etaMinutes(Math.max(...lines.map(({ dish }) => dish.prepMinutes)), restaurant, user.city);
 }
 
-function toCart(user: User, contents: CartContents, conditionsChanged: string | null): Cart {
-  const { restaurant, lines } = contents;
+/** What the user should know before ordering. The cart and the order preview both show it. */
+export function cartWarnings(user: User, { restaurant, lines }: CartContents): string[] {
   const total = cartTotal(lines);
   const warnings: string[] = [];
   if (restaurant && !restaurant.isOpen) warnings.push(`${restaurant.name} is closed right now.`);
@@ -119,14 +119,18 @@ function toCart(user: User, contents: CartContents, conditionsChanged: string | 
     );
   }
   if (user.budget !== null && total > user.budget) warnings.push(`${rupees(total)} is over the ${rupees(user.budget)} budget.`);
+  return [...new Set(warnings)]; // two versions of a dish share a name
+}
 
+function toCart(user: User, contents: CartContents, conditionsChanged: string | null): Cart {
+  const { restaurant, lines } = contents;
   return {
     restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name, is_open: restaurant.isOpen },
     items: cartItemsView(lines),
-    total,
+    total: cartTotal(lines),
     eta_minutes: cartEta(user, contents),
     budget: user.budget,
-    warnings: [...new Set(warnings)], // two versions of a dish share a name
+    warnings: cartWarnings(user, contents),
     conditions_changed: conditionsChanged,
   };
 }
@@ -142,6 +146,10 @@ export const outOfArea = (user: Pick<User, "city">, restaurant: { name: string; 
 export type CartChange = { dish_id: string; quantity: number; mode: "add" | "set"; replace_cart: boolean };
 
 export async function changeCart(user: User, change: CartChange): Promise<Cart> {
+  // Adding nothing would look like a success to an assistant that meant to remove the dish.
+  if (change.mode === "add" && change.quantity === 0) {
+    throw new CommerceError("INVALID_INPUT", "Adding 0 changes nothing. To remove a dish, use mode 'set' with quantity 0.");
+  }
   // Asked for first, so a slow weather service never holds the cart's lock.
   const moment = await momentIn(user.city);
   return db().transaction((tx) => changeCartIn(tx, user, change, moment));

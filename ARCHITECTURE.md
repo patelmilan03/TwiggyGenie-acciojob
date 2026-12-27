@@ -18,28 +18,29 @@ Genie uses the same MCP tools as an outside assistant. The MCP tools and the RES
 
 ## Where things are
 
-| Path                                                | What it holds                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `src/lib/domain.ts`                                 | Diets, allergens, cities and fixed numbers such as the ₹2,000 limit |
-| `src/lib/contracts.ts`                              | Input and output schemas of the eight tools                         |
-| `src/lib/commerce/safety.ts`                        | Diet and allergen checks                                            |
-| `src/lib/commerce/search.ts`                        | Search, menus, and reasons when nothing matches                     |
-| `src/lib/commerce/query.ts`                         | Reads limits out of a sentence-like search                          |
-| `src/lib/commerce/cart.ts`                          | Cart changes and totals                                             |
-| `src/lib/commerce/orders.ts`                        | Preview, confirmation, placing, tracking, cancelling                |
+| Path                                                | What it holds                                                        |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| `src/lib/domain.ts`                                 | Diets, allergens, cities and fixed numbers such as the ₹2,000 limit  |
+| `src/lib/contracts.ts`                              | Input and output schemas of the eight tools                          |
+| `src/lib/commerce/safety.ts`                        | Diet and allergen checks                                             |
+| `src/lib/commerce/search.ts`                        | Search, menus, and reasons when nothing matches                      |
+| `src/lib/commerce/query.ts`                         | Reads limits out of a sentence-like search                           |
+| `src/lib/commerce/cart.ts`                          | Cart changes and totals                                              |
+| `src/lib/commerce/orders.ts`                        | Preview, confirmation, placing, tracking, cancelling                 |
 | `src/lib/commerce/conditions.ts`                    | Says when the time or weather has changed since the cart was changed |
-| `src/lib/commerce/lifecycle.ts`                     | The order-status simulator                                          |
-| `src/lib/mcp/server.ts`, `src/app/mcp/route.ts`     | The MCP server and its endpoint                                     |
-| `src/lib/session.ts`, `src/lib/users.ts`            | Tokens, sign-in and profiles                                        |
-| `src/lib/commerce/group.ts`                         | Group orders from a shared link                                     |
-| `src/lib/agent/run.ts`, `src/app/api/chat/route.ts` | The Genie agent and its endpoint                                    |
-| `src/lib/agent/fallback-model.ts`                   | Switches to the next model when one hits its limit                  |
-| `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it            |
-| `src/lib/agent/prompt.ts`                           | Genie's instructions                                                |
-| `src/lib/agent/transcribe.ts`                       | Speech to text for browsers that can't do it themselves             |
-| `src/lib/rate-limit.ts`                             | Limits on sign-in, chat, voice and group links                      |
-| `src/lib/menu-order.ts`                             | Groups the versions of a dish, and sorts menus                      |
-| `evals/run.ts`                                      | Runs the sample intents end to end                                  |
+| `src/lib/commerce/lifecycle.ts`                     | The order-status simulator                                           |
+| `src/lib/mcp/server.ts`, `src/app/mcp/route.ts`     | The MCP server and its endpoint                                      |
+| `src/lib/session.ts`, `src/lib/users.ts`            | Tokens, sign-in and profiles                                         |
+| `src/lib/commerce/group.ts`                         | Group orders from a shared link                                      |
+| `src/lib/agent/run.ts`, `src/app/api/chat/route.ts` | The Genie agent and its endpoint                                     |
+| `src/lib/agent/fallback-model.ts`                   | Switches to the next model when one hits its limit                   |
+| `src/lib/agent/confirmation-gate.ts`                | Stops Genie placing an order before the user has seen it             |
+| `src/lib/agent/prompt.ts`                           | Genie's instructions                                                 |
+| `src/lib/agent/transcribe.ts`                       | Speech to text for browsers that can't do it themselves              |
+| `src/lib/agent/allergy.ts`                          | Finds an allergy in a message that no dish is labelled for          |
+| `src/lib/rate-limit.ts`                             | Limits on sign-in, chat, voice and group links                       |
+| `src/lib/menu-order.ts`                             | Groups the versions of a dish, and sorts menus                       |
+| `evals/run.ts`                                      | Runs the sample intents end to end                                   |
 
 ## Data model
 
@@ -63,7 +64,7 @@ erDiagram
 - **`order_items`** copies each dish's name and price. An old order never changes when the menu does.
 - **`access_tokens`** stores only a SHA-256 hash of each token. Passwords use scrypt, which is slow on purpose.
 - **CHECK constraints** guard quantities, prices, spice levels, diets, cities and allergens, as a second line behind the code.
-- **`rate_limits`** lives in the database because serverless instances don't share memory. It also holds the lock that lets Genie answer one message at a time for each customer. A repeated send gets a short "still answering" note and never reaches the model. The lock ends with the reply, or after 60 seconds.
+- **`rate_limits`** lives in the database because serverless instances don't share memory. It also holds the lock that lets Genie answer one message at a time for each customer. A repeated send gets a short "still answering" note and never reaches the model. The lock ends with the reply, or after the two minutes that a reply can run.
 
 ## How an order is confirmed
 
@@ -85,7 +86,9 @@ The chat also stops the model from raising the budget by itself. A higher `max_t
 | Risk                                    | What the server does                                                                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Allergens and diet saved in the profile | Checked when a dish is added, at preview and when the order is placed                                                                     |
-| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`                                                     |
+| An allergy mentioned only in chat       | Not enforced by the server. The model has to pass it to search as `exclude_allergens`. If no dish is labelled for it, such as sesame, the server refuses, and Genie's chat code blocks every other search and add in that reply. The chat also looks for such an allergy in the message itself, in case the model doesn't pass it on |
+| A spending limit mentioned only in chat | Not enforced by the server. The model has to pass it to `preview_order` as `max_total`. A budget saved in the profile always applies      |
+| An argument that a tool doesn't have    | Ignored, but the search result lists its city and every filter it used, so the assistant can see what was not applied                     |
 | Over budget                             | `preview_order` refuses. The assistant can pass a higher `max_total` once the user agrees, and the order then needs a second confirmation |
 | Above ₹2,000                            | The first `place_order` is refused and returns a second confirmation id                                                                   |
 | Text planted in restaurant descriptions | No tool returns descriptions, so the text never reaches a model. No tool accepts an address either: it always comes from the profile      |
@@ -96,7 +99,7 @@ The chat also stops the model from raising the budget by itself. A higher `max_t
 
 The host shares a link, and friends add dishes to the host's cart without an account. The link closes after three hours, when the host places an order, or when the host stops sharing.
 
-- Each dish is checked against the friend who eats it, not the host, so mixed groups can order together. The app records how many portions are the friends'. Every other portion must still be safe for the host, at preview and again when ordering.
+- Each dish is checked against the friend who eats it, not the host, so mixed groups can order together. The cart and the order preview warn the host about a friend's dish that the host can't eat. The app records how many portions are the friends'. Every other portion must still be safe for the host, at preview and again when ordering.
 - Friends see first names and dishes, never the host's address, email or allergies.
 - Only the host can preview and confirm.
 

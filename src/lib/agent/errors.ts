@@ -42,6 +42,15 @@ export function isRateLimit(error: unknown): boolean {
   return statusOf(error) === 429;
 }
 
+/**
+ * Which limit was reached, such as "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+ * from Gemini or "tokens per minute" from Groq. Only these fixed words are kept, for the log.
+ */
+export function limitOf(error: unknown): string | undefined {
+  const body = APICallError.isInstance(error) ? (error.responseBody ?? "") : "";
+  return body.match(/"quotaId":\s*"([A-Za-z-]{1,100})"/)?.[1] ?? body.match(/\b(?:requests|tokens) per (?:minute|day)\b/)?.[0];
+}
+
 /** Groq answers 413 when one request is larger than the per-minute token limit. */
 export function isOutOfTokens(error: unknown): boolean {
   return isRateLimit(error) || statusOf(error) === 413;

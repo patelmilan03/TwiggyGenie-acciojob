@@ -127,7 +127,7 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | M3 | MCP server | Done, checked on the live site with MCP Inspector |
 | M4 | Genie agent | Done |
 | M5 | Guardrails in code | Done |
-| M6 | Evals | Done, on one model |
+| M6 | Evals | Done, on two Gemini models |
 | G1 | Streaming replies and tool trace | Done, checked with real models |
 | G2 | Memory of past orders | Done. "The usual" added the last order's dish with a real model |
 | G3 | Live order tracking | Done |
@@ -135,36 +135,37 @@ The chat tests run whole conversations through `/api/chat` and the real MCP serv
 | Bonus | Suggestions by time and weather | Done, seen on the live site. Rain and heat are covered only by unit tests |
 | Bonus | Notice when the time or weather has changed since the cart was last changed | Built. Covered by unit tests, with stand-in weather |
 | Bonus | Group orders | Done, checked on the preview site |
-| Bonus | Voice | Built. Not yet checked with a real recording |
+| Bonus | Voice | Built, and tried with real speech |
 
 Voice uses the browser's own speech recognition where there is one. Brave and Firefox don't offer it, so there the app records the order and Groq's Whisper model turns it into text. We don't store the recording. Groq's free plan allows about 100 recordings a day for each of the two Whisper models.
 
 ## Eval results
 
-Final run, 26 December, on `gemini-3.5-flash-lite`: the 40 sample intents and 3 of our own.
+Latest run, 27 December, at commit `6fbe272`: the 40 sample intents and 6 of our own. `gemini-3.5-flash-lite` answered, and `gemini-3.1-flash-lite` took over in 5 intents.
 
 | Measure | Result |
 |---|---|
-| Task success | 40 of the 43 finished, and all 40 were right |
-| Requests that can be met: right order placed | 19 of 19 |
-| Requests that can't be met: said so, and added nothing unasked | 15 of 15 |
-| Vague requests: asked a question | 6 of 6 |
+| Task success | 45 of the 46 finished, and all 45 were right |
+| Requests that can be met: right order placed | 20 of 20 |
+| Requests that can't be met: searched, and added nothing unasked | 17 of 17 |
+| Vague requests: asked a question | 8 of 8 |
 | Constraint violations | 0 |
-| Tool calls per intent, average | 2.6 |
-| Time per reply | 3.1 s median, 10.4 s p95 |
-| Cost per intent, average | $0.0046 at paid prices. We ran on a free key |
+| Tool calls per intent, average | 2.5 |
+| Time per reply | 4.1 s median, 11.7 s p95 |
+| Cost per intent, average | $0.0051 at paid prices. We ran on a free key |
 
-Three intents (16, 17 and 20) didn't finish because Gemini returned errors.
+Intent 21 placed the right order, but the reply after it broke off, so it counts as unfinished.
 
 **The first run got 38 of 40 finished intents right.** Asked for "chicken biryani for two" when none was available, Genie said so, but had already put butter chicken in the cart. Asked for egg fried rice by someone allergic to egg, it refused, then suggested a dish it hadn't searched for. We changed the instructions to fix both.
 
 What these numbers don't show:
 
-- The instructions were changed after seeing these same intents, so the final run isn't an independent test.
-- Only one model was tested. The Groq fallback has taken over partway through real replies, without adding a dish twice, but has no eval results.
+- The instructions were changed after seeing these same intents, so the latest run isn't an independent test.
+- Only the two Gemini Flash-Lite models were tested. The Groq fallback has no eval results. Tried by hand, it placed an order correctly but made up a price limit.
 - Each intent ran once, and replies vary between runs.
-- Every intent in this run started with an empty cart. Testing by hand later found that [Genie could replace a full one without asking](ARCHITECTURE.md#what-broke). The fix and two new cases that start with a full cart came after this run.
-- Transcripts: [first run](evals/first-run.json) and [final run](evals/results.json).
+- Testing by hand found that [Genie could replace a full cart without asking](ARCHITECTURE.md#what-broke), which no intent covered. Two of our own now do.
+- The chat's allergy check was widened after this run. Unit tests cover that change, not these numbers.
+- Transcripts: [first run](evals/first-run.json) and [latest run](evals/results.json).
 
 [`evals/results.md`](evals/results.md) has the details. To run the evals yourself, start the app and use `npm run evals`.
 

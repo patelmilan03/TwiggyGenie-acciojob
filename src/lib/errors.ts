@@ -6,6 +6,7 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "NOT_FOUND"
   | "ALLERGEN_CONFLICT"
+  | "ALLERGEN_UNKNOWN"
   | "DIET_CONFLICT"
   | "RESTAURANT_CLOSED"
   | "OUT_OF_DELIVERY_AREA"
@@ -23,6 +24,7 @@ export type ErrorCode =
 const HTTP_STATUS: Partial<Record<ErrorCode, number>> = {
   UNAUTHENTICATED: 401,
   INVALID_INPUT: 400,
+  ALLERGEN_UNKNOWN: 400,
   NOT_FOUND: 404,
   RATE_LIMITED: 429,
   INTERNAL: 500,
