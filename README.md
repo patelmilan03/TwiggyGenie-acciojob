@@ -147,7 +147,7 @@ Final run, 26 December, on `gemini-3.5-flash-lite`: the 40 sample intents and 3 
 |---|---|
 | Task success | 40 of the 43 finished, and all 40 were right |
 | Requests that can be met: right order placed | 19 of 19 |
-| Requests that can't be met: said so, and added nothing unasked | 15 of 15 |
+| Requests that can't be met: searched, and added nothing unasked | 15 of 15 |
 | Vague requests: asked a question | 6 of 6 |
 | Constraint violations | 0 |
 | Tool calls per intent, average | 2.6 |

@@ -6,7 +6,7 @@ Run on 2026-12-26 at commit 1fce55b, 43 intents.
 |---|---|
 | Task success | 40 of the 43 finished, and all 40 were right |
 | Requests that can be met: right order placed | 19 of 19 (100%) |
-| Requests that can't be met: said so, and added nothing unasked | 15 of 15 (100%) |
+| Requests that can't be met: searched, and added nothing unasked | 15 of 15 (100%) |
 | Vague requests: asked a question | 6 of 6 (100%) |
 | Constraint violations | 0 |
 | Not finished because of model provider errors | 3 |
