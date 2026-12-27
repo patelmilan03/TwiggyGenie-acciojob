@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DishRow } from "@/components/dish-row";
+import { HostCard } from "@/components/group/host-panel";
 import { Rating } from "@/components/icons";
+import { viewCart } from "@/lib/commerce/cart";
+import { groupStart } from "@/lib/commerce/group";
 import { listRestaurants } from "@/lib/commerce/browse";
 import { searchRestaurants } from "@/lib/commerce/search";
 import type { SearchInput } from "@/lib/contracts";
@@ -42,6 +45,9 @@ const FILTERS = [
   },
 ] as const;
 
+/** On a phone the group card comes after this many restaurants, about one screen. */
+const FIRST_SCREEN = 6;
+
 export default async function RestaurantsPage({ searchParams }: PageProps<"/restaurants">) {
   const user = await currentUser();
   if (!user) redirect("/login");
@@ -57,12 +63,15 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
   };
   const searching = Object.values(search).some((value) => value !== undefined);
 
+  const [start, cart, listed] = await Promise.all([groupStart(user), viewCart(user), searching ? null : listRestaurants(user.city)]);
+  const cartRestaurant = cart.restaurant && { id: cart.restaurant.restaurant_id, name: cart.restaurant.name };
+
   return (
-    <div className="page">
-      <div className="max-w-4xl">
+    <div className="page grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div>
         <h1 className="page-title">Restaurants in {user.city}</h1>
-        <form className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
-          <label className="max-sm:col-span-2">
+        <form className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4" role="search">
+          <label className="col-span-full">
             <span className="sr-only">Dish, cuisine or restaurant</span>
             <input name="query" className="field" placeholder="Dish, cuisine or restaurant" defaultValue={search.query} />
           </label>
@@ -83,17 +92,29 @@ export default async function RestaurantsPage({ searchParams }: PageProps<"/rest
             Search
           </button>
         </form>
-        {searching ? <Results result={await searchRestaurants(user, search)} /> : <Everything restaurants={await listRestaurants(user.city)} />}
+        {listed ? (
+          <Everything restaurants={listed.slice(0, FIRST_SCREEN)} className={listed.length > FIRST_SCREEN ? "lg:rounded-b-none" : ""} />
+        ) : (
+          <Results result={await searchRestaurants(user, search)} />
+        )}
       </div>
+      {start && (
+        <div className="mt-6 lg:row-span-2 lg:mt-0">
+          <div className="lg:sticky lg:top-8">
+            <HostCard start={start} restaurant={cartRestaurant} linkToOrder />
+          </div>
+        </div>
+      )}
+      {listed && listed.length > FIRST_SCREEN && <Everything restaurants={listed.slice(FIRST_SCREEN)} className="lg:mt-0 lg:rounded-t-none lg:[&>li:first-child]:border-t" />}
     </div>
   );
 }
 
-function Everything({ restaurants }: { restaurants: Awaited<ReturnType<typeof listRestaurants>> }) {
+function Everything({ restaurants, className }: { restaurants: Awaited<ReturnType<typeof listRestaurants>>; className: string }) {
   return (
-    <ul className="mt-6 divide-y divide-line rounded-2xl bg-card px-5">
+    <ul className={`mt-6 divide-y divide-line rounded-2xl bg-card px-5 ${className}`}>
       {restaurants.map((restaurant) => (
-        <li key={restaurant.id}>
+        <li key={restaurant.id} className="border-line">
           <Link href={`/restaurants/${restaurant.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-brand">
             <span>
               <span className={`block font-display text-xl font-bold ${restaurant.isOpen ? "" : "text-muted"}`}>{restaurant.name}</span>

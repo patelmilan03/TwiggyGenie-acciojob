@@ -7,14 +7,15 @@ import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
 import { DishMenu } from "@/components/dish-menu";
 import { DishRow } from "@/components/dish-row";
-import { HostPanel } from "@/components/group/host-panel";
+import { HostCard } from "@/components/group/host-panel";
+import type { GroupStart } from "@/lib/commerce/group";
 import type { Cart, Menu } from "@/lib/contracts";
 import type { Diet } from "@/lib/domain";
 import { countDishes } from "@/lib/menu-order";
 
-type Props = { menu: Menu; diet: Diet; initialCart: Cart; sameCity: boolean; groups: boolean };
+type Props = { menu: Menu; diet: Diet; initialCart: Cart; sameCity: boolean; groupStart: GroupStart | null };
 
-export function MenuView({ menu, diet, initialCart, sameCity, groups }: Props) {
+export function MenuView({ menu, diet, initialCart, sameCity, groupStart }: Props) {
   const router = useRouter();
   const [cart, setCart] = useState(initialCart);
   const [onlySuitable, setOnlySuitable] = useState(true);
@@ -51,7 +52,7 @@ export function MenuView({ menu, diet, initialCart, sameCity, groups }: Props) {
         <div className="max-lg:hidden">
           <CartTicket cart={cart} onChange={setCart} onCheckout={() => router.push("/checkout")} />
         </div>
-        {groups && !closedReason && <HostPanel restaurantId={restaurant.restaurant_id} onCart={setCart} />}
+        {groupStart && !closedReason && <HostCard start={groupStart} restaurant={{ id: restaurant.restaurant_id, name: restaurant.name }} onCart={setCart} />}
       </div>
       {cart.items.length > 0 ? (
         <div className="sticky bottom-0 -mx-4 bg-paper px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">

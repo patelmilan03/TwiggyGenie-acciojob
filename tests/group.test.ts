@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { changeCart, viewCart } from "@/lib/commerce/cart";
-import { groupMenu, guestItemSchema, setGuestItem, startGroup, stopGroup } from "@/lib/commerce/group";
+import { groupMenu, groupStart, guestItemSchema, setGuestItem, startGroup, stopGroup } from "@/lib/commerce/group";
 import { placeOrder, previewOrder } from "@/lib/commerce/orders";
 import { getMenu } from "@/lib/commerce/search";
 import type { Menu } from "@/lib/contracts";
@@ -73,6 +73,20 @@ describe("group orders", () => {
     await changeCart(host, { dish_id: "D0001", quantity: 1, mode: "add", replace_cart: false });
     await setGuestItem(link, pick(RIYA, "D0001", 0));
     expect((await viewCart(host)).items).toMatchObject([{ dish_id: "D0001", quantity: 1 }]);
+  });
+
+  it("shows the host the open link on every page, until it is closed", async () => {
+    const host = await makeUser();
+    const before = (await groupStart(host))!;
+    expect(before.group).toBeNull();
+    expect(before.restaurants).toContainEqual({ id: "R001", name: "Chaat Hub 1" });
+    expect(before.restaurants.map(({ id }) => id)).not.toContain("R013"); // closed
+
+    const { code: link } = await startGroup(host, "R001");
+    expect((await groupStart(host))!.group).toMatchObject({ code: link, restaurant: { id: "R001" } });
+    expect((await groupStart(await makeUser()))!.group).toBeNull();
+    await stopGroup(host, link);
+    expect((await groupStart(host))!.group).toBeNull();
   });
 
   it("lets only the host stop sharing", async () => {

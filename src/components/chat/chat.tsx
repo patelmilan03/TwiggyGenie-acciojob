@@ -6,9 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/components/api";
 import { CartBarText } from "@/components/cart-bar";
 import { CartTicket } from "@/components/cart-ticket";
+import { HostPanel, useHostGroup } from "@/components/group/host-panel";
 import { isKeyWorthTrying, parseError } from "@/lib/agent/errors";
 import type { OwnKey } from "@/lib/agent/own-key";
 import type { GenieMessage } from "@/lib/agent/run";
+import type { GroupStart } from "@/lib/commerce/group";
 import type { Cart } from "@/lib/contracts";
 import type { Suggestion } from "@/lib/suggestions";
 import { Message } from "./message";
@@ -28,12 +30,13 @@ const STARTERS = [
   "Surprise me with a dessert",
 ];
 
-type Props = { userId: string; name: string; suggestion: Suggestion | null };
+type Props = { userId: string; name: string; suggestion: Suggestion | null; groupStart: GroupStart | null };
 
-export default function Chat({ userId, name, suggestion }: Props) {
+export default function Chat({ userId, name, suggestion, groupStart }: Props) {
   const chatKey = `genie-chat-${userId}`;
   const [ownKey, setOwnKey] = useState<OwnKey | null>(() => readTab<OwnKey>(OWN_KEY));
   const [cart, setCart] = useState<Cart | null>(null);
+  const hostGroup = useHostGroup(groupStart?.group ?? null, setCart);
   const [input, setInput] = useState("");
   const [initialMessages] = useState(() => readTab<GenieMessage[]>(chatKey) ?? []);
   const [transport] = useState(() => new DefaultChatTransport<GenieMessage>({ api: "/api/chat" }));
@@ -118,6 +121,14 @@ export default function Chat({ userId, name, suggestion }: Props) {
     <OwnKeyNote value={ownKey} highlight={needsKey} onOpen={() => keyDialog.current?.showModal()} onRemove={() => saveKey(null)} />
   );
 
+  const groupCard = groupStart && (
+    <HostPanel
+      host={hostGroup}
+      restaurants={groupStart.restaurants}
+      restaurant={cart?.restaurant && { id: cart.restaurant.restaurant_id, name: cart.restaurant.name }}
+    />
+  );
+
   return (
     <div className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
       <section aria-label="Chat with Genie" className="flex min-w-0 flex-col">
@@ -152,7 +163,12 @@ export default function Chat({ userId, name, suggestion }: Props) {
               </button>
             </div>
           )}
-          {(needsKey || messages.length === 0) && <div className="max-w-md lg:hidden">{keyNote}</div>}
+          {(needsKey || messages.length === 0) && (
+            <div className="max-w-md space-y-4 lg:hidden">
+              {messages.length === 0 && groupCard}
+              {keyNote}
+            </div>
+          )}
           <div ref={end} className="scroll-mb-32" />
         </div>
 
@@ -209,6 +225,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
       <div className="hidden lg:block">
         <div className="sticky top-0 max-h-dvh space-y-4 overflow-y-auto py-6">
           {ticket}
+          {groupCard}
           {keyNote}
         </div>
       </div>
@@ -217,6 +234,7 @@ export default function Chat({ userId, name, suggestion }: Props) {
       <dialog ref={cartSheet} aria-label="Your cart" className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-paper text-ink backdrop:bg-ink/50 lg:hidden">
         <div className="space-y-3 p-3">
           {ticket}
+          {groupCard}
           <button type="button" className="btn-quiet w-full" onClick={() => cartSheet.current?.close()}>
             Close
           </button>
